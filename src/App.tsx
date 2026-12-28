@@ -1,0 +1,64 @@
+import type { ReactNode } from 'react'
+import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { AuthProvider, useAuth } from './lib/auth'
+import { configured, supabase } from './lib/supabase'
+import { AppLayout } from './components/Layout'
+import { Page } from './components/ui'
+import { Home, Join, Login, Privacy, Reset } from './pages/Public'
+import { BookTime, NewTicket, StudentDashboard } from './pages/Student'
+import { TicketDetail, Tickets } from './pages/TicketPages'
+import { Calendar, Students, TeacherDashboard } from './pages/Teacher'
+import Account from './pages/Account'
+
+// These guards only tidy the screens. The database rules are what protect the data.
+function Only({ role, children }: { role?: 'student' | 'teacher'; children: ReactNode }) {
+  const { profile, enrolment, refresh } = useAuth()
+  if (profile?.role === 'student' && enrolment?.status !== 'approved') {
+    const removed = enrolment?.status === 'removed'
+    return (
+      <Page soft={removed ? 'No access' : 'Almost there,'} bold={removed ? undefined : 'waiting for approval'}>
+        <p>{removed ? 'Your account was removed from this class. Talk to your teacher.' : 'Your teacher needs to approve your account first.'}</p>
+        <div className="actions start"><button className="btn" onClick={refresh}>Check again</button><button className="btn soft" onClick={() => supabase.auth.signOut()}>Log out</button></div>
+      </Page>
+    )
+  }
+  if (role && profile?.role !== role) return <Navigate to="/dashboard" replace />
+  return children
+}
+
+function SignedIn() {
+  return useAuth().profile ? <AppLayout /> : <Navigate to="/login" replace />
+}
+
+function Screens() {
+  const { loading, recovering, profile } = useAuth()
+  const { pathname } = useLocation()
+  if (!configured) return <div className="public"><h1>Setup needed</h1><p>Add the Supabase Project URL and publishable key, then rebuild. The steps are in the README.</p></div>
+  if (loading) return <div className="public"><p>Loading…</p></div>
+  if (recovering && pathname !== '/reset') return <Navigate to="/reset" replace />
+  return (
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/reset" element={<Reset />} />
+      <Route path="/join" element={<Join />} />
+      <Route path="/privacy" element={<Privacy />} />
+      <Route element={<SignedIn />}>
+        <Route path="/dashboard" element={<Only>{profile?.role === 'teacher' ? <TeacherDashboard /> : <StudentDashboard />}</Only>} />
+        <Route path="/tickets" element={<Only><Tickets /></Only>} />
+        <Route path="/tickets/new" element={<Only role="student"><NewTicket /></Only>} />
+        <Route path="/tickets/:id" element={<Only><TicketDetail /></Only>} />
+        <Route path="/book" element={<Only role="student"><BookTime /></Only>} />
+        <Route path="/calendar" element={<Only role="teacher"><Calendar /></Only>} />
+        <Route path="/students" element={<Only role="teacher"><Students /></Only>} />
+        <Route path="/notifications" element={<Account />} />
+        <Route path="/account" element={<Account />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}
+
+export default function App() {
+  return <AuthProvider><HashRouter><Screens /></HashRouter></AuthProvider>
+}
