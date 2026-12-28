@@ -22,7 +22,7 @@ export function StudentDashboard() {
   const { data, error } = useTickets()
   const next = nextConsultations(data ?? []).slice(0, 3)
   return (
-    <Page soft={greeting()} bold={profile?.full_name.split(' ')[0]} sub={`${today()}.`}
+    <Page soft={greeting()} bold={profile?.full_name.split(' ')[0]} sub={`${today()}.`} sir="waving"
       action={<Link className="btn dark" to="/tickets/new">Send a ticket</Link>}
       side={<>
         <h2>Coming up</h2>
@@ -80,7 +80,7 @@ export function NewTicket() {
   }
   return (
     <form className="contents" onSubmit={submit}>
-      <Page soft="Tell your teacher" bold="what happened" sub="Only your teacher can read this."
+      <Page soft="Tell your teacher" bold="what happened" sub="Only your teacher can read this." sir="listening"
         side={<>
           <h2>Ask for a time to talk</h2>
           <p className="hint">You can skip this and just get a reply.</p>

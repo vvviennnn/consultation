@@ -63,7 +63,7 @@ export default function Account() {
   const field = (name: keyof Details, text: string, max = 80, type = 'text') =>
     <label>{text}<input name={name} type={type} defaultValue={d?.[name] ?? ''} maxLength={max} /></label>
   return (
-    <Page soft="Your account," bold="and how we reach you" sub={teacher ? 'Your class sees your name and photo.' : 'Only you and your teacher see these details.'}
+    <Page soft="Your account," bold="and how we reach you" sub={teacher ? 'Your class sees your name and photo.' : 'Only you and your teacher see these details.'} sir="thumbs-up"
       side={<>
         <h2>Photo</h2>
         <div className="photo">

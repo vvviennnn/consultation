@@ -8,6 +8,7 @@ import { STATUSES, categoryLabel, label, type Details, type Status, type Ticket 
 import { Avatar, Banner, Dialog, Empty, Page, StatusLabel, TicketList, UrgentHelp, useAction } from '../components/ui'
 import SlotPicker from '../components/SlotPicker'
 import Icon from '../components/Icon'
+import { statusPose } from '../components/Sir'
 import { ACCEPT, TICKET_SELECT, fileProblem, upload, useTickets } from './Student'
 import { StatusCounts } from './Teacher'
 
@@ -23,7 +24,7 @@ export function Tickets() {
     (!status || t.status === status) && (!category || t.category === category) && (!day || manilaDay(t.created_at) === day) &&
     `${t.topic} ${t.description} ${teacher ? t.student?.full_name : ''}`.toLowerCase().includes(q.toLowerCase()))
   return (
-    <Page soft={teacher ? 'Every ticket,' : 'My tickets,'} bold={teacher ? 'one list' : 'all in one place'} sub={`${all.length} ${all.length === 1 ? 'ticket' : 'tickets'} so far.`}
+    <Page soft={teacher ? 'Every ticket,' : 'My tickets,'} bold={teacher ? 'one list' : 'all in one place'} sub={`${all.length} ${all.length === 1 ? 'ticket' : 'tickets'} so far.`} sir="holding-paper"
       action={teacher ? <StatusCounts tickets={all} /> : <Link className="btn dark" to="/tickets/new">Send a ticket</Link>}>
       <div className="filters">
         <input type="search" aria-label="Search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={teacher ? 'Search by name or topic' : 'Search your tickets'} />
@@ -97,7 +98,7 @@ export function TicketDetail() {
   )
 
   return (
-    <Page soft={t.topic} sub={t.by_teacher ? `Consultation set by ${teacher ? 'you' : 'your teacher'} on ${fmtDateTime(t.created_at)}.` : `${categoryLabel[t.category]}. Sent ${fmtDateTime(t.created_at)}.`} action={<StatusLabel status={t.status} />}
+    <Page soft={t.topic} sub={t.by_teacher ? `Consultation set by ${teacher ? 'you' : 'your teacher'} on ${fmtDateTime(t.created_at)}.` : `${categoryLabel[t.category]}. Sent ${fmtDateTime(t.created_at)}.`} sir={statusPose[t.status]}
       side={<>
         {teacher && <><h2>Student</h2><div className="person"><Avatar name={student} path={t.student?.avatar_path} /><b>{student}</b></div><StudentDetails id={t.student_id} /></>}
         {!teacher && <>
@@ -112,7 +113,7 @@ export function TicketDetail() {
             {open && booked && <button className="btn soft" onClick={() => setDialog('cancel')}>Cancel it</button>}
           </div>
         </>}
-        <h2>Status history</h2>
+        <div className="between"><h2>Status history</h2><StatusLabel status={t.status} /></div>
         <ol className="steps">
           {history.data?.map((h) => <li key={h.id} className="done"><i><Icon name="check" size={15} /></i><span><b>{label(h.new_status)}</b>{fmtDateTime(h.created_at)}{h.reason ? `. ${h.reason}` : ''}</span></li>)}
           {t.status === 'pending' && <li className="now"><i><Icon name="clock" size={15} /></i><span><b>{teacher ? 'Waiting for your answer' : 'Your teacher is reading it'}</b>Reply due {fmtDay(t.reply_due)}</span></li>}

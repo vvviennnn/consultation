@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth'
 import { Banner, StatusLabel, UrgentHelp, useAction } from '../components/ui'
 import { Logo, PublicFooter, PublicHeader } from '../components/Layout'
 import Icon from '../components/Icon'
+import { Sir, type Pose } from '../components/Sir'
 
 const siteUrl = () => window.location.origin + window.location.pathname
 const field = (f: HTMLFormElement, name: string) => String(new FormData(f).get(name) ?? '')
@@ -48,7 +49,6 @@ export function Home() {
           </div>
         </div>
         <div className="art" aria-hidden="true">
-          <img src="mascot.png" alt="" className="buddy hero-buddy" />
           <div className="float one">
             <div className="between"><small>Class-related</small><StatusLabel status="accepted" /></div>
             <p className="serif">Quiz 3 score does<br />not match my paper</p>
@@ -59,6 +59,7 @@ export function Home() {
             <div className="slots"><span className="slot">10:40 AM</span><span className="slot chosen">3:20 PM</span><span className="slot">3:40 PM</span><span className="slot">4:00 PM</span></div>
             <span className="btn dark wide">Ask for this time</span>
           </div>
+          <Sir pose="thumbs-up" />
         </div>
       </section>
       <section className="how">
@@ -82,7 +83,7 @@ export function Home() {
         <div><h2 className="serif">Know where<br />it stands</h2><p>Every answer and change stays on the ticket, so you never have to ask twice.</p></div>
       </section>
       <section className="hello" data-reveal>
-        <img src="mascot-wave.png" alt="" className="buddy" />
+        <Sir pose="waving" />
         <div><h2 className="serif">Sir is listening</h2><p>Say what is on your mind. You get an answer, and a time to talk if you want one.</p></div>
         <Link className="btn large" to="/join">Join your class</Link>
       </section>
@@ -101,10 +102,16 @@ export function Home() {
   )
 }
 
-function Gate({ title, sub, soft, bold, art, children }: { title: string; sub: string; soft: string; bold: string; art: ReactNode; children: ReactNode }) {
+function Gate({ title, sub, soft, bold, sir, children }: { title: string; sub: string; soft: string; bold: string; sir: Pose; children: ReactNode }) {
   return (
     <div className="gate">
-      <div className="gate-art"><Logo /><div className="float" aria-hidden="true"><img src="mascot.png" alt="" className="buddy peek" />{art}</div><p className="shout">{bold}<br /><span className="serif">{soft}</span></p></div>
+      <div className="gate-art">
+        <Logo />
+        {/* The same picture twice: the whole of him cut to the panel, and his head and hands free to pass its edge. */}
+        <div className="sir-cut"><Sir pose={sir} /></div>
+        <Sir pose={sir} className="over" />
+        <p className="shout">{bold}<br /><span className="serif">{soft}</span></p>
+      </div>
       <main><div><h1>{title}</h1><p className="hint">{sub}</p>{children}</div></main>
     </div>
   )
@@ -141,8 +148,7 @@ export function Login() {
     run(() => supabase.auth.signInWithPassword({ email: field(f, 'email'), password: field(f, 'password') }))
   }
   return (
-    <Gate title="Log in to your class" sub="See your tickets and consultations." bold="Welcome back," soft="let’s pick this up"
-      art={<><div className="between"><b>Your time is confirmed</b><StatusLabel status="accepted" /></div><p className="serif">Wednesday</p><small>3:20 PM to 3:40 PM, with your teacher</small></>}>
+    <Gate title="Log in to your class" sub="See your tickets and consultations." bold="Welcome back," soft="let’s pick this up" sir="waving">
       <GoogleButton />
       <form onSubmit={submit}>
         <label>School email<input name="email" type="email" autoComplete="email" placeholder="name@school.edu.ph" required /></label>
@@ -170,7 +176,7 @@ export function Reset() {
   }
   return (
     <Gate title={recovering ? 'Choose a new password' : 'Reset your password'} sub={recovering ? 'Use at least 8 characters.' : 'We will email you a link to choose a new one.'}
-      bold="It happens," soft="start fresh here" art={<><Icon name="lock" size={34} /><p className="serif">Check your email</p><small>Your reset link is on its way.</small></>}>
+      bold="It happens," soft="start fresh here" sir="thinking">
       <form onSubmit={submit}>
         {recovering
           ? <label>New password<input name="password" type="password" minLength={8} autoComplete="new-password" required /></label>
@@ -202,8 +208,7 @@ export function Join() {
     }))) setDone(true)
   }
   return (
-    <Gate title="Join with your class code" sub="Your teacher shares the code and approves you." bold="One code," soft="then you’re in"
-      art={<ol className="steps"><li className="done"><i><Icon name="check" size={15} /></i><span><b>Enter the class code</b>From your teacher</span></li><li className="now"><i><Icon name="clock" size={15} /></i><span><b>Your teacher approves you</b>Usually the same day</span></li><li><i><Icon name="clock" size={15} /></i><span><b>Send your first ticket</b>Only your teacher sees it</span></li></ol>}>
+    <Gate title="Join with your class code" sub="Your teacher shares the code and approves you." bold="One code," soft="then you’re in" sir="pointing">
       {done ? <Banner kind="success">Check your email to confirm your address. Your teacher then approves your account.</Banner> : (
         <><GoogleButton />
         <form onSubmit={submit}>
@@ -233,8 +238,13 @@ export function Privacy() {
   return (
     <div className="public">
       <PublicHeader />
-      <h1 className="title"><span className="serif">What we keep,</span> and who sees it</h1>
-      <p className="hint">This page is a draft. The school should review it before the site opens.</p>
+      <div className="privacy-head">
+        <div>
+          <h1 className="title"><span className="serif">What we keep,</span> and who sees it</h1>
+          <p className="hint">This page is a draft. The school should review it before the site opens.</p>
+        </div>
+        <Sir pose="keeping-a-secret" />
+      </div>
       <div className="cards">{PRIVACY.map(([t, d]) => <section key={t}><h2 className="serif">{t}</h2><p>{d}</p></section>)}</div>
       <UrgentHelp />
       <PublicFooter />

@@ -10,7 +10,7 @@ import Bell from './Bell'
 export const SITE = 'Isumbong mo kay Sir'
 
 /** The app icon: our teacher mascot. */
-const Mark = () => <img src="logo.png" width="44" height="44" alt="" className="mark" />
+const Mark = () => <img src="logo.png" width="49" height="49" alt="" className="mark" />
 
 /** The landing page is the introduction; once signed in, the logo leads to the dashboard. */
 export function Logo() {

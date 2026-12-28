@@ -26,7 +26,7 @@ export function TeacherDashboard() {
   const waiting = new Set(pending.map((t) => t.student_id)).size
   return (
     <Page soft={waiting ? `${waiting} ${waiting === 1 ? 'student' : 'students'}` : 'All caught'} bold={waiting ? `${waiting === 1 ? 'is' : 'are'} waiting` : 'up'}
-      sub={`${greeting()} ${profile?.full_name}. Today is ${today()}.`} action={<StatusCounts tickets={all} />}
+      sub={`${greeting()} ${profile?.full_name}. Today is ${today()}.`} sir={waiting ? 'waving' : 'celebrating'} action={<StatusCounts tickets={all} />}
       side={<>
         {asking && (
           <div className="decide stacked">
@@ -80,7 +80,7 @@ export function Calendar() {
   const remove = async (ids: string[]) => { if (await run(() => supabase.from('open_days').delete().in('id', ids))) hours.reload() }
   const chosen = (hours.data ?? []).filter((h) => picked.includes(h.day))
   return (
-    <Page soft="Your calendar," bold="and when you’re free" sub="Click the dates you are free, then add the time once for all of them."
+    <Page soft="Your calendar," bold="and when you’re free" sub="Click the dates you are free, then add the time once for all of them." sir="calendar"
       action={<BookStudent />}
       side={<>
         <h2>{picked.length ? `${picked.length} ${picked.length === 1 ? 'date' : 'dates'} selected` : 'Pick your dates'}</h2>
@@ -142,7 +142,7 @@ export function Students() {
   )
   const joined = of('approved'), waiting = of('waiting'), removed = of('removed')
   return (
-    <Page soft="Your class," bold={classroom?.name} sub={`${joined.length} joined. ${waiting.length} waiting for you.`}
+    <Page soft="Your class," bold={classroom?.name} sub={`${joined.length} joined. ${waiting.length} waiting for you.`} sir="pointing"
       action={<>
         <span className="code-chip">Class code <b>{code.data?.join_code}</b></span>
         <button className="btn dark" disabled={busy} onClick={async () => { if (await run(() => supabase.rpc('new_class_code'))) code.reload() }}>Make a new code</button>

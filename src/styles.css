@@ -162,7 +162,7 @@ dialog::backdrop { background: rgba(14, 50, 48, .45); }
 .float { background: #fff; border-radius: 22px; box-shadow: var(--lift); padding: 26px; width: 440px; display: flex; flex-direction: column; gap: 12px; }
 .float p.serif { font-size: 32px; line-height: 1.12; }
 .float small { color: var(--muted); }
-.hero .float { position: absolute; } .hero .one { left: 40px; top: 52px; } .hero .two { right: 24px; bottom: 48px; width: 390px; }
+.hero .float { position: absolute; } .hero .one { left: 66px; top: 37px; } .hero .two { left: 147px; top: 338px; width: 390px; }
 .quote { background: #EEF6F2; border-radius: 14px; padding: 14px 16px; }
 .feature { display: flex; justify-content: space-between; align-items: center; gap: 40px; margin-top: 72px; }
 .feature h2 { font-size: 44px; line-height: 1.08; margin-bottom: 14px; }
@@ -177,7 +177,6 @@ dialog::backdrop { background: rgba(14, 50, 48, .45); }
 .band li { display: flex; gap: 14px; } .band .icon { color: #FFF2A8; }
 .gate { display: flex; gap: 28px; padding: 28px; min-height: 100vh; }
 .gate-art { width: 50%; max-width: 720px; border-radius: 36px; background: var(--grad); padding: 44px 48px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 24px; }
-.gate-art .float { align-self: center; max-width: 100%; }
 .shout { font-size: 54px; line-height: 1.08; font-weight: 600; letter-spacing: -.045em; } .shout .serif { font-size: 1.12em; }
 .gate main { flex: 1; display: flex; align-items: center; justify-content: center; }
 .gate main > div { width: 440px; display: flex; flex-direction: column; gap: 20px; }
@@ -293,22 +292,41 @@ dialog .date { aspect-ratio: auto; height: 38px; } dialog .month { gap: 6px; }
 .side .code-boxes i { height: 44px; font-size: 18px; border-radius: 8px; }
 .side .code-form label { font-size: 16px; }
 .mark { border-radius: 12px; flex: none; }
-/* the mascot */
-.buddy { display: block; height: auto; pointer-events: none; filter: drop-shadow(0 10px 14px rgba(14, 50, 48, .18)); }
-.hero-buddy { position: absolute; left: 0; bottom: 0; width: 180px; z-index: 1; }
-.hello { display: flex; align-items: center; gap: 36px; margin-top: 72px; padding: 28px 48px; border-radius: 36px; background: var(--wash); }
-.hello .buddy { width: 150px; flex: none; }
-.hello > div { flex: 1; } .hello h2 { font-size: 40px; } .hello p { color: var(--muted); }
+/* the mascot: large, and passing over the edge of whatever he stands on */
+.sir { display: block; height: auto; pointer-events: none; }
 .float { position: relative; } .hero .float { position: absolute; }
-.gate-art .float { margin-top: 130px; }
-.peek { position: absolute; right: 18px; bottom: 100%; width: 140px; }
-.join-art { position: relative; }
-.corner { position: absolute; right: 40px; bottom: 0; width: 200px; }
-.waiting { width: 160px; }
-.all-clear { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 20px; } .all-clear .buddy { width: 110px; }
+.hero .one { rotate: -5.5deg; } .hero .two { rotate: 5.5deg; }
+.hero .sir { position: absolute; bottom: 0; width: 308px; filter: drop-shadow(0 10px 14px rgba(14, 50, 48, .18)); clip-path: inset(-40px -40px 0);
+  /* stands half outside the panel, and moves in when a narrow window leaves no room beside the text */
+  left: max(-180px, min(0px, 1220px - 100vw)); }
+/* the clip opens the band upwards only, so his head rises out and the rounded bottom still cuts him off */
+.hello { position: relative; display: flex; align-items: center; gap: 36px; min-height: 242px; margin-top: 132px; padding: 28px 48px 28px 314px; border-radius: 36px; background: var(--wash); clip-path: inset(-90px 0 0 round 36px); }
+.hello .sir { position: absolute; left: 5px; bottom: -25px; width: 279px; }
+.hello > div { flex: 1; } .hello h2 { font-size: 40px; } .hello p { color: var(--muted); }
+.gate-art { position: relative; }
+.gate-art > .logo, .shout { position: relative; z-index: 2; }
+.sir-cut { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+.gate-art .sir { position: absolute; right: -88px; bottom: 0; width: auto; height: min(88%, 780px); max-width: none; }
+.gate-art .over { z-index: 1; clip-path: inset(0 0 var(--low, 33%) 0); }
+.over[src*=thinking] { --low: 42%; } .over[src*=pointing] { --low: 26%; }
+.join-split { overflow: hidden; }
+.join-art { position: relative; } .join-art > div { position: relative; z-index: 2; }
+.corner { position: absolute; z-index: 1; right: -50px; bottom: -130px; width: min(373px, 27vw); rotate: -11deg; }
+.page-head .sir { align-self: flex-end; flex: none; width: auto; height: 176px; margin: -40px auto -46px; }
+.page-head:has(.sir) { min-height: 132px; }
+.page-head > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.sheet { position: relative; }
+.privacy-head { display: flex; justify-content: space-between; align-items: center; gap: 40px; }
+.privacy-head .sir { width: 250px; margin: 0 60px -120px 0; }
+.cards { position: relative; } .cards section { background: #fff; }
+.all-clear { display: flex; flex-direction: column-reverse; align-items: center; gap: 12px; padding: 20px 20px 0; } .all-clear .sir { width: 190px; margin-bottom: -20px; }
 @media (prefers-reduced-motion: no-preference) {
-  .buddy { animation: hop 4s ease-in-out infinite; }
-  .hello .buddy, .waiting, .all-clear .buddy { animation: wag 2.8s ease-in-out infinite; transform-origin: 50% 100%; }
+  .sir { animation: breathe 4s ease-in-out infinite; transform-origin: 50% 100%; }
 }
-@keyframes hop { 50% { transform: translateY(-9px); } }
-@keyframes wag { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-6deg); } 80% { transform: rotate(5deg); } 90% { transform: rotate(-3deg); } }
+@keyframes breathe { 50% { transform: scale(1.015); } }
+/* small laptop windows: Sir gives way to the words */
+@media (max-width: 1240px) {
+  .page-head:has(.counts) { min-height: 56px; } .page-head:has(.counts) .sir { display: none; }
+  .gate-art .sir { height: min(66%, 780px); right: -40px; }
+  .shout { font-size: 40px; }
+}

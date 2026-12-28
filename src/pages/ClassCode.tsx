@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase'
 import { Logo } from '../components/Layout'
 import { Banner } from '../components/ui'
+import { Sir } from '../components/Sir'
 import CodeForm from '../components/CodeForm'
 
 const STEPS = [
@@ -23,7 +24,7 @@ export default function ClassCode({ removed }: { removed?: boolean }) {
             ))}
           </ol>
         </div>
-        <img src="mascot.png" alt="" className="buddy corner" />
+        <Sir pose="keeping-a-secret" className="corner" />
       </section>
       <main>
         <div className="join-box">

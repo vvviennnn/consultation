@@ -10,7 +10,7 @@ export default function Classes() {
   const { classes } = useAuth()
   const [sent, setSent] = useState(false)
   return (
-    <Page soft="Your classes," bold="and their teachers" sub="Each class has its own teacher, tickets and schedule."
+    <Page soft="Your classes," bold="and their teachers" sub="Each class has its own teacher, tickets and schedule." sir="pointing"
       side={<>
         <h2>Join another class</h2>
         <p className="hint">Type the code that teacher gave you. They approve you first.</p>

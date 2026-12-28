@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { fmtDateTime, liveSlot } from '../lib/dates'
 import { useAuth } from '../lib/auth'
 import { categoryLabel, label, type Status, type Ticket } from '../lib/types'
+import { Sir, type Pose } from './Sir'
 import Icon, { type IconName } from './Icon'
 import { supabase } from '../lib/supabase'
 
@@ -11,13 +12,13 @@ export const Headline = ({ soft, bold }: { soft: string; bold?: string }) => (
   <h1><span className="serif">{soft}</span>{bold ? <> {bold}</> : null}</h1>
 )
 
-/** Heading row plus the white sheet, with an optional side column. */
-export function Page({ soft, bold, sub, action, side, children }: {
-  soft: string; bold?: string; sub?: ReactNode; action?: ReactNode; side?: ReactNode; children: ReactNode
+/** Heading row plus the white sheet, with an optional side column. Sir looks out from behind the sheet. */
+export function Page({ soft, bold, sub, action, sir, side, children }: {
+  soft: string; bold?: string; sub?: ReactNode; action?: ReactNode; sir?: Pose; side?: ReactNode; children: ReactNode
 }) {
   return (
     <main className="page">
-      <div className="page-head"><div><Headline soft={soft} bold={bold} />{sub && <p>{sub}</p>}</div><div className="actions">{action}</div></div>
+      <div className="page-head"><div><Headline soft={soft} bold={bold} />{sub && <p>{sub}</p>}</div>{sir && <Sir pose={sir} />}<div className="actions">{action}</div></div>
       <div className="sheet"><div className="col">{children}</div>{side && <aside className="col side">{side}</aside>}</div>
     </main>
   )

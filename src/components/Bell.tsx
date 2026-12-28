@@ -5,6 +5,7 @@ import { useLoad } from '../lib/useLoad'
 import { bump } from '../lib/live'
 import { ago } from '../lib/dates'
 import { Avatar, Banner, Empty, useAction } from './ui'
+import { Sir } from './Sir'
 import Icon from './Icon'
 
 export type Note = {
@@ -50,7 +51,7 @@ function NoteList({ notes, onOpen }: { notes: Note[]; onOpen: () => void }) {
   const navigate = useNavigate()
   const { error, run } = useAction()
   const [menu, setMenu] = useState<number | null>(null)
-  if (!notes.length) return <div className="all-clear"><img src="mascot-wave.png" alt="" className="buddy" /><Empty>Nothing new.</Empty></div>
+  if (!notes.length) return <div className="all-clear"><Sir pose="waving" /><Empty>Nothing new.</Empty></div>
   const open = (n: Note) => {
     if (!n.read_at) run(() => setRead(n.id, true))
     onOpen()
