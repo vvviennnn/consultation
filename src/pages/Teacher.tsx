@@ -6,6 +6,7 @@ import { useLoad } from '../lib/useLoad'
 import { addDays, fmtDateTime, fmtDay, fmtTime, greeting, manilaDay, today } from '../lib/dates'
 import { STATUSES, label, type Enrolment, type Ticket } from '../lib/types'
 import { Avatar, Banner, Dialog, Empty, Page, TicketList, useAction } from '../components/ui'
+import MonthGrid, { monthDays, thisMonth } from '../components/MonthGrid'
 import Icon from '../components/Icon'
 import { nextConsultations, useTickets } from './Student'
 
@@ -50,71 +51,60 @@ export function TeacherDashboard() {
   )
 }
 
-type Hours = { id: string; weekday: number; start_time: string; end_time: string }
-type Blocked = { day: string; reason: string }
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+type Hours = { id: string; day: string; start_time: string; end_time: string }
+const clock = (t: string) => {
+  const [h, m] = t.split(':').map(Number)
+  return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''}${h < 12 ? 'am' : 'pm'}`
+}
 
 export function Calendar() {
   const tickets = useTickets()
-  const hours = useLoad<Hours[]>(() => supabase.from('weekly_hours').select('*').order('weekday').order('start_time'))
-  const blocked = useLoad<Blocked[]>(() => supabase.from('blocked_dates').select('*').gte('day', manilaDay()).order('day'))
+  const hours = useLoad<Hours[]>(() => supabase.from('open_days').select('*').gte('day', manilaDay()).order('day').order('start_time'))
   const { busy, error, run } = useAction()
-  const [week, setWeek] = useState(0)
-  const from = addDays(manilaDay(), week * 7)
+  const [month, setMonth] = useState(thisMonth())
+  const [picked, setPicked] = useState<string[]>([])
   const booked = nextConsultations(tickets.data ?? [])
-  const save = async (reload: () => void, fn: () => PromiseLike<{ error: { message: string } | null }>) => { if (await run(fn)) reload() }
-  const addHours = (e: FormEvent<HTMLFormElement>) => {
+  const today = manilaDay()
+  const toggle = (d: string) => setPicked((p) => p.includes(d) ? p.filter((x) => x !== d) : [...p, d].sort())
+  const everyWeekday = (weekday: number) => {
+    const days = monthDays(month).filter((d) => d >= today && new Date(d + 'T00:00:00Z').getUTCDay() === weekday)
+    setPicked((p) => days.every((d) => p.includes(d)) ? p.filter((d) => !days.includes(d)) : [...new Set([...p, ...days])].sort())
+  }
+  const addHours = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
-    save(hours.reload, () => supabase.from('weekly_hours').insert({ weekday: Number(f.get('weekday')), start_time: f.get('start'), end_time: f.get('end') }))
+    const rows = picked.map((day) => ({ day, start_time: f.get('start'), end_time: f.get('end') }))
+    if (await run(() => supabase.from('open_days').upsert(rows, { onConflict: 'teacher_id,day,start_time' }))) { setPicked([]); hours.reload() }
   }
-  const addBlock = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    const f = new FormData(e.currentTarget)
-    save(blocked.reload, () => supabase.from('blocked_dates').upsert({ day: f.get('day'), reason: f.get('reason') }, { onConflict: 'teacher_id,day' }))
-  }
+  const remove = async (ids: string[]) => { if (await run(() => supabase.from('open_days').delete().in('id', ids))) hours.reload() }
+  const chosen = (hours.data ?? []).filter((h) => picked.includes(h.day))
   return (
-    <Page soft="Your week," bold="and when you’re free" sub="Students can book inside your weekly hours."
-      action={<div className="week-nav">
-        <button className="icon-btn" aria-label="Earlier week" disabled={week === 0} onClick={() => setWeek(week - 1)}><Icon name="left" /></button>
-        <strong>{fmtDay(from)} to {fmtDay(addDays(from, 6))}</strong>
-        <button className="icon-btn" aria-label="Later week" onClick={() => setWeek(week + 1)}><Icon name="right" /></button>
-      </div>}
+    <Page soft="Your calendar," bold="and when you’re free" sub="Click the dates you are free, then add the time once for all of them."
       side={<>
-        <h2>My weekly hours</h2>
-        <ul className="list">{hours.data?.map((h) => <li key={h.id} className="row"><b className="grow">{WEEKDAYS[h.weekday]}</b><span>{h.start_time.slice(0, 5)} to {h.end_time.slice(0, 5)}</span><button className="link" onClick={() => save(hours.reload, () => supabase.from('weekly_hours').delete().eq('id', h.id))}>Remove</button></li>)}</ul>
-        {hours.data && !hours.data.length && <Empty>No hours yet, so students cannot book.</Empty>}
+        <h2>{picked.length ? `${picked.length} ${picked.length === 1 ? 'date' : 'dates'} selected` : 'Pick your dates'}</h2>
+        {picked.length ? <p className="hint">{picked.map(fmtDay).join(' · ')}</p> : <p className="hint">Click one or many dates. Click a day name, such as Mon, to select every Monday of the month.</p>}
         <form onSubmit={addHours}>
-          <label>Day<select name="weekday" defaultValue="1">{WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}</select></label>
-          <div className="pair"><label>From<input type="time" name="start" required /></label><label>To<input type="time" name="end" required /></label></div>
-          <p className="hint">For a break, add two blocks on the same day. Each consultation is 20 minutes.</p>
-          <button className="btn wide" disabled={busy}>Add hours</button>
+          <div className="pair"><label>From<input type="time" name="start" step={1800} defaultValue="13:00" required /></label><label>To<input type="time" name="end" step={1800} defaultValue="16:00" required /></label></div>
+          <p className="hint">Each consultation is 30 minutes. For a break, add two time blocks.</p>
+          <button className="btn wide" disabled={busy || !picked.length}>Add hours</button>
         </form>
-        <h2>Days off</h2>
-        <ul className="list">{blocked.data?.map((b) => <li key={b.day} className="row"><span className="grow">{fmtDay(b.day)} {b.reason}</span><button className="link" onClick={() => save(blocked.reload, () => supabase.from('blocked_dates').delete().eq('day', b.day))}>Remove</button></li>)}</ul>
-        <form onSubmit={addBlock}>
-          <label>Date<input type="date" name="day" min={manilaDay()} required /></label>
-          <label>Reason (only you)<input name="reason" /></label>
-          <button className="btn soft wide" disabled={busy}>Block a day off</button>
-        </form>
+        {picked.length > 0 && <button className="link" onClick={() => setPicked([])}>Clear selection</button>}
+        {chosen.length > 0 && <>
+          <div className="between"><h3>Open on these dates</h3><button className="link" onClick={() => remove(chosen.map((h) => h.id))}>Remove all</button></div>
+          <ul className="list">{chosen.map((h) => <li key={h.id} className="row"><b className="grow">{fmtDay(h.day)}</b><span>{clock(h.start_time)} to {clock(h.end_time)}</span><button className="link" onClick={() => remove([h.id])}>Remove</button></li>)}</ul>
+        </>}
       </>}>
-      <Banner kind="error">{error}</Banner>
-      <div className="week">
-        {Array.from({ length: 7 }, (_, i) => addDays(from, i)).map((day) => {
-          const off = blocked.data?.find((b) => b.day === day)
-          const open = !off && hours.data?.filter((h) => h.weekday === new Date(day + 'T00:00:00Z').getUTCDay())
-          return (
-            <div key={day}>
-              <header><small>{fmtDay(day).slice(0, 3)}</small><span className="serif">{Number(day.slice(8))}</span></header>
-              {off && <small>Day off</small>}
-              {open && open.map((h) => <small key={h.id} className="open">{h.start_time.slice(0, 5)} to {h.end_time.slice(0, 5)}</small>)}
-              {booked.filter((b) => manilaDay(b.c.starts_at) === day).map(({ t, c }) => (
-                <Link key={c.id} to={`/tickets/${t.id}`} className={`event ${c.state === 'confirmed' ? 'accepted' : c.state === 'offered' ? 'rescheduled' : 'pending'}`}><b>{t.student?.full_name}</b>{fmtTime(c.starts_at)}</Link>
-              ))}
-            </div>
-          )
-        })}
-      </div>
+      <Banner kind="error">{error || hours.error}</Banner>
+      <MonthGrid month={month} onMonth={setMonth} onWeekday={everyWeekday} cell={(day) => (
+        <div key={day} className={`cell${picked.includes(day) ? ' chosen' : ''}${day === today ? ' today' : ''}${day < today ? ' past' : ''}`}
+          onClick={() => { if (day >= today) toggle(day) }}>
+          <button type="button" aria-pressed={picked.includes(day)} aria-label={fmtDay(day)} disabled={day < today}>{Number(day.slice(8))}</button>
+          {hours.data?.filter((h) => h.day === day).map((h) => <small key={h.id} className="open">{clock(h.start_time)}–{clock(h.end_time)}</small>)}
+          {booked.filter((b) => manilaDay(b.c.starts_at) === day).map(({ t, c }) => (
+            <Link key={c.id} to={`/tickets/${t.id}`} onClick={(e) => e.stopPropagation()} className={`event ${c.state === 'confirmed' ? 'accepted' : c.state === 'offered' ? 'rescheduled' : 'pending'}`}><b>{t.student?.full_name}</b>{fmtTime(c.starts_at)}</Link>
+          ))}
+        </div>
+      )} />
     </Page>
   )
 }

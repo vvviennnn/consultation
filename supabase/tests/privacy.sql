@@ -14,7 +14,7 @@ select join_code as code from class_secret \gset
 insert into auth.users values ('00000000-0000-0000-0000-000000000001','ana@x.test', jsonb_build_object('full_name','Ana','class_code',:'code'));
 insert into auth.users values ('00000000-0000-0000-0000-000000000002','ben@x.test', jsonb_build_object('full_name','Ben','class_code',:'code'));
 select expect_fail($$insert into auth.users values (gen_random_uuid(),'z@x.test','{"class_code":"NOPE"}')$$, 'wrong class code refused');
-insert into weekly_hours (teacher_id,weekday,start_time,end_time) select '00000000-0000-0000-0000-00000000000a',d,'09:00','11:00' from generate_series(0,6) d;
+insert into open_days (teacher_id,day,start_time,end_time) select '00000000-0000-0000-0000-00000000000a',current_date+d,'09:00','11:00' from generate_series(0,10) d;
 
 set role authenticated;
 set test.uid = '00000000-0000-0000-0000-000000000001';
@@ -76,7 +76,7 @@ reset role; reset test.uid;
 insert into auth.users values ('00000000-0000-0000-0000-00000000000b','teacher2@x.test','{"full_name":"Second Teacher"}');
 select make_teacher('teacher2@x.test');
 select join_code as code2 from class_secret where teacher_id = '00000000-0000-0000-0000-00000000000b' \gset
-insert into weekly_hours (teacher_id,weekday,start_time,end_time) select '00000000-0000-0000-0000-00000000000b',d,'09:00','11:00' from generate_series(0,6) d;
+insert into open_days (teacher_id,day,start_time,end_time) select '00000000-0000-0000-0000-00000000000b',current_date+d,'09:00','11:00' from generate_series(0,10) d;
 insert into auth.users values ('00000000-0000-0000-0000-000000000003','gina@x.test','{"full_name":"Gina"}');
 select expect(:'code' <> :'code2', 'each teacher has their own code');
 set role authenticated;
@@ -92,7 +92,9 @@ select set_enrolment('00000000-0000-0000-0000-000000000003','approved');
 select expect((select count(*) from tickets) = 0, 'second teacher sees no tickets from the first class');
 select expect((select count(*) from class_secret) = 1, 'teacher reads only own code');
 select expect((select count(*) from classroom) = 1, 'teacher reads only own class');
-select expect((select count(*) from weekly_hours) = 7, 'teacher reads only own hours');
+select expect((select count(*) from open_days) = 11, 'teacher reads only own hours');
+select expect((select count(*) from open_slots(current_date+5,current_date+5)) <= 4 and (select bool_and(ends_at - starts_at = interval '30 minutes') from open_slots(current_date+1,current_date+9)), 'slots are 30 minutes');
+select expect((select bool_and(starts_at > now()) from open_slots(current_date,current_date+9)), 'no past times');
 set test.uid = '00000000-0000-0000-0000-000000000002';
 select starts_at as same from open_slots(current_date+5, current_date+5) limit 1 \gset
 select create_ticket('class','Notes','I missed a lesson', :'same') as ben \gset

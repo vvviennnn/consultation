@@ -112,19 +112,17 @@ export function BookTime() {
   const { busy, error, run } = useAction()
   const [ticket, setTicket] = useState('')
   const [slot, setSlot] = useState('')
-  const [note, setNote] = useState('')
   const [version, setVersion] = useState(0)
   const open = (data ?? []).filter((t) => t.status !== 'resolved' && t.status !== 'declined')
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (await run(() => supabase.rpc('book_time', { t: ticket, p_slot: slot }))) {
-      if (note.trim()) await supabase.rpc('reply', { t: ticket, p_body: note, p_private: false })
       navigate(`/tickets/${ticket}`, { state: { notice: 'Your time was requested.' } })
     } else { setSlot(''); setVersion((v) => v + 1) }
   }
   return (
     <form className="contents" onSubmit={submit}>
-      <Page soft="Pick a time" bold="that suits you" sub="Each consultation is 20 minutes with your teacher."
+      <Page soft="Pick a time" bold="that suits you" sub="Each consultation is 30 minutes with your teacher."
         side={<>
           <h2>Your request</h2>
           {slot ? <div className="consult"><span>{fmtDateTime(slot)}</span><span className="serif">{fmtTime(slot)}</span></div> : <Empty>Choose a day and a time.</Empty>}
@@ -135,7 +133,6 @@ export function BookTime() {
                 {open.map((t) => <option key={t.id} value={t.id}>{t.topic}{liveSlot(t.consultations) ? ' (replaces its time)' : ''}</option>)}
               </select>
             </label>
-            <label>Anything to prepare?<textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={4000} placeholder="Optional" /></label>
             <Banner kind="error">{error}</Banner>
             <button className="btn large wide" disabled={busy || !slot || !ticket}>Ask for this time</button>
             <p className="hint">Your teacher confirms it. Until then we hold the time for you.</p>

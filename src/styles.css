@@ -112,21 +112,11 @@ input[type=search] { max-width: 420px; }
 /* booking */
 .week-nav { display: flex; align-items: center; gap: 8px; } .picker .week-nav strong { flex: 1; }
 .picker { display: flex; flex-direction: column; gap: 12px; }
-.days { display: grid; grid-template-columns: repeat(7, minmax(0, 96px)); gap: 8px; }
-.side .days, dialog .days { grid-template-columns: repeat(4, 1fr); }
-.day { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 72px; border: 1.5px solid var(--edge); border-radius: 12px; background: #fff; }
-.day b { font-size: 22px; line-height: 1.2; } .day.chosen { background: var(--ink); border-color: var(--ink); color: #fff; }
-.day:disabled { background: var(--soft); border-color: var(--soft); color: var(--muted); opacity: 1; }
-.slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.side .slots, dialog .slots, .float .slots { grid-template-columns: 1fr 1fr; }
+.slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
 .slot { display: grid; place-items: center; height: 48px; border: 1.5px solid var(--edge); border-radius: 10px; background: #fff; font-weight: 600; font-size: 16px; }
 .slot.chosen { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
 .consult { display: flex; flex-direction: column; gap: 2px; padding: 14px 18px; border-radius: 16px; background: var(--mint); text-decoration: none; font-weight: 600; font-size: 15px; }
 .consult .serif { font-size: 24px; line-height: 1.2; } .consult small { font-weight: 500; }
-.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
-.week > div { display: flex; flex-direction: column; gap: 6px; min-height: 380px; border-top: 1px solid var(--line); }
-.week header { text-align: center; padding: 8px 0; } .week header small { display: block; font-weight: 700; } .week header span { font-size: 28px; }
-.week small.open { background: var(--soft); border-radius: 10px; padding: 8px; font-size: 13px; }
 .event { display: flex; flex-direction: column; padding: 6px 9px; border: 1.5px solid currentColor; border-radius: 10px; font-size: 14px; text-decoration: none; overflow: hidden; }
 
 /* ticket detail */
@@ -195,3 +185,25 @@ dialog::backdrop { background: rgba(14, 50, 48, .45); }
 .gate main > div { width: 440px; display: flex; flex-direction: column; gap: 20px; }
 .gate h1 { font-size: 34px; letter-spacing: -.03em; }
 .narrow { max-width: 420px; }
+
+/* month calendar */
+.month { display: flex; flex-direction: column; gap: 12px; }
+.month .week-nav strong { flex: 1; font-size: 20px; }
+.month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.weekday { text-align: center; font-size: 13px; font-weight: 700; color: var(--muted); padding: 4px 0; border: 0; background: none; }
+button.weekday:hover { color: var(--ink); text-decoration: underline; }
+.picker { container-type: inline-size; display: flex; flex-direction: column; gap: 14px; }
+.picker-cols { display: grid; gap: 22px; }
+@container (min-width: 640px) { .picker-cols { grid-template-columns: minmax(0, 400px) 1fr; } }
+.times { display: flex; flex-direction: column; gap: 8px; }
+.date { aspect-ratio: 1; display: grid; place-items: center; border: 1.5px solid var(--accent); border-radius: 10px; background: var(--mint); font-weight: 700; font-size: 16px; padding: 0; }
+.date:disabled { border-color: transparent; background: none; color: var(--muted); font-weight: 500; }
+.date.today { text-decoration: underline; text-underline-offset: 4px; }
+.date.chosen { background: var(--ink); border-color: var(--ink); color: #fff; }
+.cell { display: flex; flex-direction: column; gap: 4px; min-height: 104px; min-width: 0; padding: 6px; border: 1.5px solid var(--line); border-radius: 12px; cursor: pointer; }
+.cell:hover { border-color: var(--field); }
+.cell > button { align-self: flex-start; min-width: 30px; height: 30px; border: 0; border-radius: 8px; background: none; font-weight: 700; font-size: 16px; }
+.cell.today > button { background: var(--accent); color: #fff; }
+.cell.chosen { border: 2.5px solid var(--accent); background: var(--mint); padding: 5px; }
+.cell.past { opacity: .45; cursor: default; }
+.cell small.open { background: var(--soft); border-radius: 8px; padding: 3px 6px; font-size: 12px; white-space: nowrap; overflow: hidden; }

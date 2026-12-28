@@ -2,7 +2,7 @@
 
 A ticketing and consultation booking site for high school classes, one per teacher. Desktop only.
 The look follows design 2B, "Mint to lemon".
-Students raise class questions or concerns and book 20 minute meetings; the teacher answers, accepts,
+Students raise class questions or concerns and book 30 minute meetings; the teacher answers, accepts,
 declines, reschedules and resolves them.
 
 Built with React, Vite and Supabase (accounts, database, file storage), hosted on Vercel.
@@ -16,7 +16,7 @@ Built with React, Vite and Supabase (accounts, database, file storage), hosted o
 4. Supabase > Authentication > URL configuration: set the Site URL to the Vercel address.
 Add more teachers the same way as step 2. Each teacher gets their own class code, students, tickets and schedule, and cannot see another teacher's.
 
-5. Log in as the teacher, fill in the class details and weekly hours, and share the class code.
+5. Log in as the teacher, fill in the class details, open some dates in Calendar, and share the class code.
 
 Supabase's built-in email sender allows only a few messages an hour. Before a whole class joins, add your
 own email sender under Authentication > Emails > SMTP.
