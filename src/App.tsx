@@ -1,42 +1,19 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './lib/auth'
 import { configured, supabase } from './lib/supabase'
 import { AppLayout } from './components/Layout'
-import { Banner, Page } from './components/ui'
+import { Page } from './components/ui'
 import { Home, Join, Login, Privacy, Reset } from './pages/Public'
 import { BookTime, NewTicket, StudentDashboard } from './pages/Student'
 import { TicketDetail, Tickets } from './pages/TicketPages'
 import { Calendar, Students, TeacherDashboard } from './pages/Teacher'
 import Account from './pages/Account'
-
-function ClassCode({ removed }: { removed?: boolean }) {
-  const { refresh } = useAuth()
-  const [code, setCode] = useState('')
-  const [error, setError] = useState('')
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
-    const r = await supabase.rpc('join_class', { code })
-    if (r.error) setError(r.error.message); else refresh()
-  }
-  return (
-    <Page soft="One more step," bold="enter your class code">
-      {removed && <p>You are not in that class. If it was the wrong one, enter the code your teacher gave you.</p>}
-      <form className="narrow" onSubmit={submit}>
-        <label>Class code<input className="code-input" value={code} onChange={(e) => setCode(e.target.value)} maxLength={8} required /></label>
-        <Banner kind="error">{error}</Banner>
-        <button className="btn">Ask to join</button>
-        <button type="button" className="btn soft" onClick={() => supabase.auth.signOut()}>Log out</button>
-      </form>
-    </Page>
-  )
-}
+import ClassCode from './pages/ClassCode'
 
 // These guards only tidy the screens. The database rules are what protect the data.
 function Only({ role, children }: { role?: 'student' | 'teacher'; children: ReactNode }) {
   const { profile, enrolment, refresh } = useAuth()
-  if (profile?.role === 'student' && !enrolment) return <ClassCode />
-  if (profile?.role === 'student' && enrolment?.status === 'removed') return <ClassCode removed />
   if (profile?.role === 'student' && enrolment?.status !== 'approved') {
     return (
       <Page soft="Almost there," bold="waiting for approval">
@@ -50,7 +27,11 @@ function Only({ role, children }: { role?: 'student' | 'teacher'; children: Reac
 }
 
 function SignedIn() {
-  return useAuth().profile ? <AppLayout /> : <Navigate to="/login" replace />
+  const { profile, enrolment } = useAuth()
+  if (!profile) return <Navigate to="/login" replace />
+  // No class yet: the whole screen asks for the code, without the menu.
+  if (profile.role === 'student' && (!enrolment || enrolment.status === 'removed')) return <ClassCode removed={!!enrolment} />
+  return <AppLayout />
 }
 
 function Screens() {
