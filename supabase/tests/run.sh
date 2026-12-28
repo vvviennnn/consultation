@@ -2,7 +2,8 @@
 # Runs the privacy and booking tests on a throwaway local Postgres (needs PostgreSQL 15+).
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-bin=${PGBIN:-/usr/lib/postgresql/16/bin}
+bin=${PGBIN:-$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)}
+bin=${bin:-$(pg_config --bindir)}
 d=$(mktemp -d); trap '"$bin/pg_ctl" -D "$d/db" stop -m immediate >/dev/null 2>&1 || true; rm -rf "$d"' EXIT
 "$bin/initdb" -D "$d/db" -U postgres >/dev/null
 "$bin/pg_ctl" -D "$d/db" -o "-k $d -c listen_addresses=''" -l "$d/log" -w start >/dev/null
