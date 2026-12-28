@@ -17,7 +17,7 @@ export function Home() {
       <section className="hero">
         <div>
           <h1><span className="serif">A quiet place</span><br />to ask your<br />teacher</h1>
-          <p>Send a question or a concern about class, then book a time to talk. Only you and your teachers can see it.</p>
+          <p>Send a question or a concern about class, then book a time to talk. Only you and your teacher can see it.</p>
           <div className="actions start">
             <Link className="btn large" to={profile ? '/dashboard' : '/login'}>Send a ticket</Link>
             {!profile && <Link className="btn soft large" to="/join">Join with a class code</Link>}
@@ -188,7 +188,7 @@ export function Join() {
 
 const PRIVACY = [
   ['What we keep', 'Your name, school email, tickets, replies, files and consultation times.'],
-  ['Who can see it', 'You and the class teachers. Classmates never see your name or your tickets. Whoever manages the database could technically open it.'],
+  ['Who can see it', 'You and your teacher. Classmates never see your name or your tickets. Whoever manages the database could technically open it.'],
   ['What you should not send', 'Passwords, or private details about a classmate that your teacher does not need.'],
   ['How long we keep it', 'Until the end of the school year, then your tickets are deleted.'],
   ['Your rights', 'You can ask to see, correct or delete your data under the Data Privacy Act of 2012.'],

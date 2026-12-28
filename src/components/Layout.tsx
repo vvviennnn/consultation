@@ -21,11 +21,10 @@ const Mark = () => (
 )
 
 export function Logo() {
-  const { classroom } = useAuth()
   return (
     <Link to="/" className="logo">
       <Mark />
-      <span>{classroom?.name ?? SITE}</span>
+      <span>{SITE}</span>
     </Link>
   )
 }

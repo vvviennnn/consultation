@@ -1,6 +1,6 @@
 # Class consultation
 
-A ticketing and consultation booking site for one high school class and its teachers. Desktop only.
+A ticketing and consultation booking site for high school classes, one per teacher. Desktop only.
 The look follows design 2B, "Mint to lemon".
 Students raise class questions or concerns and book 20 minute meetings; the teacher answers, accepts,
 declines, reschedules and resolves them.
@@ -14,7 +14,7 @@ Built with React, Vite and Supabase (accounts, database, file storage), hosted o
    `select make_teacher('teacher@example.com');`
 3. On vercel.com, import this repository. The defaults work (Vite; the database values are in `.env.production`).
 4. Supabase > Authentication > URL configuration: set the Site URL to the Vercel address.
-Add more teachers the same way as step 2. Every teacher sees every ticket in the class.
+Add more teachers the same way as step 2. Each teacher gets their own class code, students, tickets and schedule, and cannot see another teacher's.
 
 5. Log in as the teacher, fill in the class details and weekly hours, and share the class code.
 

@@ -81,7 +81,7 @@ export function NewTicket() {
   }
   return (
     <form className="contents" onSubmit={submit}>
-      <Page soft="Tell your teacher" bold="what happened" sub="Only the class teachers can read this."
+      <Page soft="Tell your teacher" bold="what happened" sub="Only your teacher can read this."
         side={<>
           <h2>Ask for a time to talk</h2>
           <p className="hint">You can skip this and just get a reply.</p>
@@ -98,7 +98,7 @@ export function NewTicket() {
         <label>What happened?<textarea name="description" rows={6} maxLength={4000} required /></label>
         <label className="upload"><Icon name="up" size={22} /><span><b>{file ? file.name : 'Add a photo or file'}</b>JPG, PNG or PDF, up to 5 MB</span>
           <input type="file" accept={ACCEPT} onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
-        <Banner>Every class teacher can read your ticket. If your concern is about a teacher, you can go to the school’s own contact instead.</Banner>
+        <Banner>Your teacher reads every ticket. If your concern is about your teacher, you can go to the school’s own contact instead.</Banner>
         <Banner kind="error">{error}</Banner>
         <div className="actions"><Link className="btn soft" to="/dashboard">Cancel</Link><button className="btn" disabled={busy}>{busy ? 'Sending…' : 'Send ticket'}</button></div>
       </Page>

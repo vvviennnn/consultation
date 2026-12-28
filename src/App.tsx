@@ -10,7 +10,7 @@ import { TicketDetail, Tickets } from './pages/TicketPages'
 import { Calendar, Students, TeacherDashboard } from './pages/Teacher'
 import Account from './pages/Account'
 
-function ClassCode() {
+function ClassCode({ removed }: { removed?: boolean }) {
   const { refresh } = useAuth()
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
@@ -21,6 +21,7 @@ function ClassCode() {
   }
   return (
     <Page soft="One more step," bold="enter your class code">
+      {removed && <p>You are not in that class. If it was the wrong one, enter the code your teacher gave you.</p>}
       <form className="narrow" onSubmit={submit}>
         <label>Class code<input className="code-input" value={code} onChange={(e) => setCode(e.target.value)} maxLength={8} required /></label>
         <Banner kind="error">{error}</Banner>
@@ -35,11 +36,11 @@ function ClassCode() {
 function Only({ role, children }: { role?: 'student' | 'teacher'; children: ReactNode }) {
   const { profile, enrolment, refresh } = useAuth()
   if (profile?.role === 'student' && !enrolment) return <ClassCode />
+  if (profile?.role === 'student' && enrolment?.status === 'removed') return <ClassCode removed />
   if (profile?.role === 'student' && enrolment?.status !== 'approved') {
-    const removed = enrolment?.status === 'removed'
     return (
-      <Page soft={removed ? 'No access' : 'Almost there,'} bold={removed ? undefined : 'waiting for approval'}>
-        <p>{removed ? 'Your account was removed from this class. Talk to your teacher.' : 'Your teacher needs to approve your account first.'}</p>
+      <Page soft="Almost there," bold="waiting for approval">
+        <p>Your teacher needs to approve your account first.</p>
         <div className="actions start"><button className="btn" onClick={refresh}>Check again</button><button className="btn soft" onClick={() => supabase.auth.signOut()}>Log out</button></div>
       </Page>
     )

@@ -8,13 +8,13 @@ create function public.expect(ok boolean, label text) returns void language plpg
 begin if ok is not true then raise exception 'FAIL %', label; end if; raise notice 'PASS %', label; end $$;
 grant execute on function public.expect_fail(text,text), public.expect(boolean,text) to authenticated, anon;
 
-select join_code as code from class_secret \gset
 insert into auth.users values ('00000000-0000-0000-0000-00000000000a','teacher@x.test','{"full_name":"Teacher"}');
 select make_teacher('teacher@x.test');
+select join_code as code from class_secret \gset
 insert into auth.users values ('00000000-0000-0000-0000-000000000001','ana@x.test', jsonb_build_object('full_name','Ana','class_code',:'code'));
 insert into auth.users values ('00000000-0000-0000-0000-000000000002','ben@x.test', jsonb_build_object('full_name','Ben','class_code',:'code'));
 select expect_fail($$insert into auth.users values (gen_random_uuid(),'z@x.test','{"class_code":"NOPE"}')$$, 'wrong class code refused');
-insert into weekly_hours (weekday,start_time,end_time) select d,'09:00','11:00' from generate_series(0,6) d;
+insert into weekly_hours (teacher_id,weekday,start_time,end_time) select '00000000-0000-0000-0000-00000000000a',d,'09:00','11:00' from generate_series(0,6) d;
 
 set role authenticated;
 set test.uid = '00000000-0000-0000-0000-000000000001';
@@ -71,25 +71,44 @@ reset role; set role anon; set test.uid = '';
 select expect_fail($$select * from tickets$$, 'signed out cannot read tickets');
 select expect_fail($$select * from open_slots(current_date, current_date)$$, 'signed out cannot list slots');
 
--- more than one teacher, and joining after a Google sign-in
+-- a second teacher has a separate class
 reset role; reset test.uid;
 insert into auth.users values ('00000000-0000-0000-0000-00000000000b','teacher2@x.test','{"full_name":"Second Teacher"}');
 select make_teacher('teacher2@x.test');
+select join_code as code2 from class_secret where teacher_id = '00000000-0000-0000-0000-00000000000b' \gset
+insert into weekly_hours (teacher_id,weekday,start_time,end_time) select '00000000-0000-0000-0000-00000000000b',d,'09:00','11:00' from generate_series(0,6) d;
 insert into auth.users values ('00000000-0000-0000-0000-000000000003','gina@x.test','{"full_name":"Gina"}');
+select expect(:'code' <> :'code2', 'each teacher has their own code');
 set role authenticated;
 set test.uid = '00000000-0000-0000-0000-000000000003';
 select expect_fail($$select join_class('NOPE')$$, 'wrong code cannot join');
-select join_class(:'code');
+select join_class(:'code2');
 select expect((select status from enrolments) = 'waiting', 'Google account joins and waits for approval');
-select expect_fail($$select create_ticket('class','t','d')$$, 'still needs approval');
-set test.uid = '00000000-0000-0000-0000-000000000002';
-select create_ticket('class','Notes','I missed a lesson') as ben \gset
-select expect_fail(format($$select notify_teachers(%L,'x')$$, :'ben'), 'cannot call internal notify_teachers');
-set test.uid = '00000000-0000-0000-0000-00000000000b';
-select expect((select count(*) from tickets where id = :'ben') = 1, 'second teacher sees tickets');
-select expect((select count(*) from notifications where ticket_id = :'ben') = 1, 'second teacher notified');
 set test.uid = '00000000-0000-0000-0000-00000000000a';
-select expect((select count(*) from notifications where ticket_id = :'ben') = 1, 'first teacher notified');
+select expect((select count(*) from enrolments where student_id = '00000000-0000-0000-0000-000000000003') = 0, 'first teacher cannot see other class');
+select expect_fail($$select set_enrolment('00000000-0000-0000-0000-000000000003','approved')$$, 'cannot approve another class''s student');
+set test.uid = '00000000-0000-0000-0000-00000000000b';
+select set_enrolment('00000000-0000-0000-0000-000000000003','approved');
+select expect((select count(*) from tickets) = 0, 'second teacher sees no tickets from the first class');
+select expect((select count(*) from class_secret) = 1, 'teacher reads only own code');
+select expect((select count(*) from classroom) = 1, 'teacher reads only own class');
+select expect((select count(*) from weekly_hours) = 7, 'teacher reads only own hours');
+set test.uid = '00000000-0000-0000-0000-000000000002';
+select starts_at as same from open_slots(current_date+5, current_date+5) limit 1 \gset
+select create_ticket('class','Notes','I missed a lesson', :'same') as ben \gset
+set test.uid = '00000000-0000-0000-0000-000000000003';
+select expect((select count(*) from open_slots(current_date+5,current_date+5) where starts_at = :'same') = 1, 'same hour is still open with the other teacher');
+select create_ticket('concern','About a teacher','private', :'same') as gina \gset
+set test.uid = '00000000-0000-0000-0000-00000000000a';
+select expect((select count(*) from tickets where id = :'gina') = 0, 'first teacher cannot see the other class ticket');
+select expect_fail(format($$select reply(%L,'hi')$$, :'gina'), 'first teacher cannot reply to it');
+select expect_fail(format($$select accept_ticket(%L)$$, :'gina'), 'first teacher cannot accept it');
+select expect((select count(*) from notifications where ticket_id = :'gina') = 0, 'first teacher not notified');
+set test.uid = '00000000-0000-0000-0000-00000000000b';
+select expect((select count(*) from tickets) = 1, 'second teacher sees own ticket');
+select expect((select count(*) from notifications where ticket_id = :'gina') = 1, 'second teacher notified');
 set test.uid = '00000000-0000-0000-0000-000000000001';
 select join_class(:'code');
-select expect((select status from enrolments) = 'removed', 'removed student cannot rejoin');
+select expect((select status from enrolments) = 'removed', 'removed student cannot rejoin the same class');
+select join_class(:'code2');
+select expect((select status from enrolments) = 'waiting', 'declined student can ask to join another class');

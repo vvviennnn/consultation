@@ -71,7 +71,7 @@ export function Calendar() {
   const addBlock = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
-    save(blocked.reload, () => supabase.from('blocked_dates').upsert({ day: f.get('day'), reason: f.get('reason') }))
+    save(blocked.reload, () => supabase.from('blocked_dates').upsert({ day: f.get('day'), reason: f.get('reason') }, { onConflict: 'teacher_id,day' }))
   }
   return (
     <Page soft="Your week," bold="and when you’re free" sub="Students can book inside your weekly hours."
@@ -122,8 +122,8 @@ export function Calendar() {
 type Student = Enrolment & { profile: { full_name: string; email: string } }
 
 export function Students() {
-  const { classroom, refresh } = useAuth()
-  const students = useLoad<Student[]>(() => supabase.from('enrolments').select('*, profile:profiles(full_name,email)').order('created_at'))
+  const { profile, classroom, refresh } = useAuth()
+  const students = useLoad<Student[]>(() => supabase.from('enrolments').select('*, profile:profiles!enrolments_student_id_fkey(full_name,email)').order('created_at'))
   const code = useLoad<{ join_code: string }>(() => supabase.from('class_secret').select('join_code').single())
   const tickets = useTickets()
   const { busy, error, run } = useAction()
@@ -134,7 +134,7 @@ export function Students() {
   const saveClass = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const f = Object.fromEntries(new FormData(e.currentTarget))
-    if (await run(() => supabase.from('classroom').update(f).eq('id', true))) { setSaved(true); refresh() }
+    if (await run(() => supabase.from('classroom').update(f).eq('teacher_id', profile!.id))) { setSaved(true); refresh() }
   }
   const of = (status: Enrolment['status']) => students.data?.filter((s) => s.status === status) ?? []
   const count = (id: string) => tickets.data?.filter((t) => t.student_id === id).length ?? 0

@@ -19,15 +19,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     const { data } = await supabase.auth.getSession()
     const uid = data.session?.user.id
-    const room = await supabase.from('classroom').select('*').maybeSingle()
-    setClassroom(room.data)
     if (uid) {
       const [p, e] = await Promise.all([
         supabase.from('profiles').select('*').eq('id', uid).maybeSingle(),
         supabase.from('enrolments').select('*').eq('student_id', uid).maybeSingle(),
       ])
-      setProfile(p.data); setEnrolment(e.data)
-    } else { setProfile(null); setEnrolment(null) }
+      // A student reads their teacher's class, a teacher reads their own.
+      const room = await supabase.from('classroom').select('*').maybeSingle()
+      setProfile(p.data); setEnrolment(e.data); setClassroom(room.data)
+    } else { setProfile(null); setEnrolment(null); setClassroom(null) }
     setLoading(false)
   }, [])
 
