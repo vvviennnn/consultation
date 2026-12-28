@@ -9,17 +9,8 @@ import Bell from './Bell'
 
 export const SITE = 'Isumbong mo kay Sir'
 
-/** A teacher beside a blackboard. */
-const Mark = () => (
-  <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
-    <rect width="36" height="36" rx="10" fill="#0F6B5C" />
-    <rect x="5" y="7" width="18" height="14" rx="2" fill="none" stroke="#FFF2A8" strokeWidth="2" />
-    <path d="M9 12h8M9 16h5" stroke="#FFF2A8" strokeWidth="2" strokeLinecap="round" />
-    <circle cx="27" cy="17" r="4" fill="#fff" />
-    <path d="M20 31c.5-5.5 3.2-8 7-8s6.5 2.500 7 8z" fill="#fff" />
-    <path d="M24 26l-6-8" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
-  </svg>
-)
+/** The app icon: our teacher mascot. */
+const Mark = () => <img src="logo.png" width="44" height="44" alt="" className="mark" />
 
 /** The landing page is the introduction; once signed in, the logo leads to the dashboard. */
 export function Logo() {

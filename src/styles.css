@@ -292,3 +292,4 @@ dialog .date { aspect-ratio: auto; height: 38px; } dialog .month { gap: 6px; }
 .side .code-boxes { grid-template-columns: repeat(8, 1fr); gap: 4px; }
 .side .code-boxes i { height: 44px; font-size: 18px; border-radius: 8px; }
 .side .code-form label { font-size: 16px; }
+.mark { border-radius: 12px; flex: none; }
