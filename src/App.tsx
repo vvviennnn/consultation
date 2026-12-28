@@ -5,7 +5,7 @@ import { configured, supabase } from './lib/supabase'
 import { AppLayout } from './components/Layout'
 import { Page } from './components/ui'
 import { Home, Join, Login, Privacy, Reset } from './pages/Public'
-import { BookTime, NewTicket, StudentDashboard } from './pages/Student'
+import { NewTicket, StudentDashboard } from './pages/Student'
 import { TicketDetail, Tickets } from './pages/TicketPages'
 import { Calendar, Students, TeacherDashboard } from './pages/Teacher'
 import Account from './pages/Account'
@@ -56,11 +56,9 @@ function Screens() {
         <Route path="/tickets" element={<Only><Tickets /></Only>} />
         <Route path="/tickets/new" element={<Only role="student"><NewTicket /></Only>} />
         <Route path="/tickets/:id" element={<Only><TicketDetail /></Only>} />
-        <Route path="/book" element={<Only role="student"><BookTime /></Only>} />
         <Route path="/calendar" element={<Only role="teacher"><Calendar /></Only>} />
         <Route path="/students" element={<Only role="teacher"><Students /></Only>} />
-        <Route path="/notifications" element={<Account />} />
-        <Route path="/account" element={<Account />} />
+        <Route path="/account" element={<Account key={profile?.id} />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useLoad } from '../lib/useLoad'
 import { fmtDateTime, fmtDay, fmtTime, liveSlot, manilaDay } from '../lib/dates'
-import { STATUSES, categoryLabel, label, type Status, type Ticket } from '../lib/types'
+import { STATUSES, categoryLabel, label, type Details, type Status, type Ticket } from '../lib/types'
 import { Avatar, Banner, Dialog, Empty, Page, StatusLabel, TicketList, UrgentHelp, useAction } from '../components/ui'
 import SlotPicker from '../components/SlotPicker'
 import Icon from '../components/Icon'
@@ -40,21 +40,22 @@ export function Tickets() {
   )
 }
 
-type Message = { id: string; author_id: string; body: string; is_private: boolean; created_at: string; author: { full_name: string } | null }
+type Message = { id: string; author_id: string; body: string; is_private: boolean; created_at: string; author: { full_name: string; avatar_path: string | null } | null }
 type History = { id: number; new_status: Status; reason: string | null; created_at: string }
 type Attachment = { id: string; path: string; file_name: string }
 
 export function TicketDetail() {
   const { id } = useParams()
+  const navigate = useNavigate()
   const { profile } = useAuth()
   const teacher = profile?.role === 'teacher'
   const notice = (useLocation().state as { notice?: string } | null)?.notice
   const ticket = useLoad<Ticket>(() => supabase.from('tickets').select(TICKET_SELECT).eq('id', id!).maybeSingle(), [id])
-  const messages = useLoad<Message[]>(() => supabase.from('messages').select('*, author:profiles(full_name)').eq('ticket_id', id!).order('created_at'), [id])
+  const messages = useLoad<Message[]>(() => supabase.from('messages').select('*, author:profiles(full_name,avatar_path)').eq('ticket_id', id!).order('created_at'), [id])
   const history = useLoad<History[]>(() => supabase.from('status_history').select('*').eq('ticket_id', id!).order('id'), [id])
   const files = useLoad<Attachment[]>(() => supabase.from('attachments').select('*').eq('ticket_id', id!).order('created_at'), [id])
   const { busy, error, setError, run } = useAction()
-  const [dialog, setDialog] = useState<'' | 'decline' | 'offer' | 'cancel' | 'resolve'>('')
+  const [dialog, setDialog] = useState<'' | 'decline' | 'offer' | 'cancel' | 'resolve' | 'book' | 'remove'>('')
   const [reason, setReason] = useState('')
   const [slot, setSlot] = useState('')
   const [file, setFile] = useState<File | null>(null)
@@ -88,16 +89,16 @@ export function TicketDetail() {
   // The room name comes from the booking's random id, which only this student and teacher can read.
   const join = booked?.state === 'confirmed' && Date.parse(booked.ends_at) > Date.now() &&
     <a className="btn" href={`https://meet.jit.si/isumbong-${booked.id.replace(/-/g, '')}`} target="_blank" rel="noreferrer">Join video call</a>
-  const bubble = (key: string, name: string, when: string, body: string, mine: boolean) => (
+  const bubble = (key: string, name: string, photo: string | null | undefined, when: string, body: string, mine: boolean) => (
     <article key={key} className={mine ? 'message mine' : 'message'}>
-      <Avatar name={name} /><div><b>{name}</b> <small>{fmtDateTime(when)}</small><p>{body}</p></div>
+      <Avatar name={name} path={photo} /><div><b>{name}</b> <small>{fmtDateTime(when)}</small><p>{body}</p></div>
     </article>
   )
 
   return (
     <Page soft={t.topic} sub={`${categoryLabel[t.category]}. Sent ${fmtDateTime(t.created_at)}.`} action={<StatusLabel status={t.status} />}
       side={<>
-        {teacher && <><h2>Student</h2><div className="person"><Avatar name={student} /><b>{student}</b></div></>}
+        {teacher && <><h2>Student</h2><div className="person"><Avatar name={student} path={t.student?.avatar_path} /><b>{student}</b></div><StudentDetails id={t.student_id} /></>}
         {!teacher && <>
           <h2>Your consultation</h2>
           {booked ? <div className="consult"><span>{fmtDateTime(booked.starts_at)}</span>
@@ -106,7 +107,7 @@ export function TicketDetail() {
           {join && <>{join}<p className="hint">Opens in a new tab. Your teacher starts the call.</p></>}
           <div className="actions start">
             {booked?.state === 'offered' && <button className="btn" disabled={busy} onClick={() => act('confirm_time')}>Confirm this time</button>}
-            {open && <Link className="btn soft" to="/book">{booked ? 'Change time' : 'Book a time'}</Link>}
+            {open && <button className="btn soft" onClick={() => setDialog('book')}>{booked ? 'Change time' : 'Book a time'}</button>}
             {open && booked && <button className="btn soft" onClick={() => setDialog('cancel')}>Cancel it</button>}
           </div>
         </>}
@@ -117,6 +118,7 @@ export function TicketDetail() {
         </ol>
         {teacher && open && <button className="btn dark wide" onClick={() => setDialog('resolve')}>Mark as resolved</button>}
         {t.status === 'resolved' && <button className="btn soft wide" disabled={busy} onClick={() => act('reopen_ticket')}>Reopen ticket</button>}
+        {!teacher && <button className="link danger-link" onClick={() => setDialog('remove')}>Cancel this ticket</button>}
         {!teacher && t.category === 'concern' && <UrgentHelp />}
       </>}>
       <Banner kind="success">{notice}</Banner>
@@ -132,10 +134,10 @@ export function TicketDetail() {
         </div>
       )}
       <div className="thread">
-        {bubble('first', student, t.created_at, t.description, !teacher)}
+        {bubble('first', student, t.student?.avatar_path, t.created_at, t.description, !teacher)}
         {messages.data?.map((m) => m.is_private
           ? <div key={m.id} className="private"><Icon name="note" /><div><b>Private note, only you can see this</b><p>{m.body}</p></div></div>
-          : bubble(m.id, m.author?.full_name ?? 'Teacher', m.created_at, m.body, m.author_id === profile?.id))}
+          : bubble(m.id, m.author?.full_name ?? 'Teacher', m.author?.avatar_path, m.created_at, m.body, m.author_id === profile?.id))}
         <div className="files">{files.data?.map((a) => <button key={a.id} className="file" onClick={() => openFile(a)}><Icon name="clip" size={18} />{a.file_name}</button>)}</div>
       </div>
       <form className="reply" onSubmit={send}>
@@ -161,7 +163,28 @@ export function TicketDetail() {
         </Dialog>
       )}
       {dialog === 'cancel' && <Dialog title="Cancel this consultation?" cancel="Keep it" confirm="Cancel consultation" danger busy={busy} error={error} onClose={close} onSubmit={() => act('cancel_time')}><p className="hint">The time opens for a classmate. The ticket stays open.</p></Dialog>}
+      {dialog === 'book' && (
+        <Dialog title="Pick a time" confirm="Ask for this time" busy={busy} error={error} onClose={close}
+          onSubmit={() => slot ? act('book_time', { p_slot: slot }) : setError('Choose a time first.')}>
+          <p className="hint">Your teacher confirms it. Until then we hold the time for you.</p>
+          <SlotPicker value={slot} onChange={setSlot} />
+        </Dialog>
+      )}
+      {dialog === 'remove' && (
+        <Dialog title="Cancel this ticket?" cancel="Keep it" confirm="Cancel ticket" danger busy={busy} error={error} onClose={close}
+          onSubmit={async () => { if (await run(() => supabase.rpc('cancel_ticket', { t: t.id }))) navigate('/tickets') }}>
+          <p className="hint">The ticket and its conversation will disappear for you and your teacher. Any booked time is released. You cannot undo this.</p>
+        </Dialog>
+      )}
       {dialog === 'resolve' && <Dialog title="Mark this ticket resolved?" confirm="Mark resolved" busy={busy} error={error} onClose={close} onSubmit={() => act('resolve_ticket')} />}
     </Page>
   )
+}
+
+function StudentDetails({ id }: { id: string }) {
+  const { data } = useLoad<Details>(() => supabase.from('profile_details').select('*').eq('user_id', id).maybeSingle(), [id])
+  const rows: [string, string | null | undefined][] = [['Section', data?.section], ['LRN', data?.student_number], ['Mobile', data?.mobile],
+    ['Guardian', data?.guardian_name], ['Guardian mobile', data?.guardian_mobile]]
+  const filled = rows.filter(([, v]) => v)
+  return filled.length ? <dl className="details">{filled.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl> : null
 }

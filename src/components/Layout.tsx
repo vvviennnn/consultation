@@ -5,6 +5,7 @@ import { useLoad } from '../lib/useLoad'
 import { supabase } from '../lib/supabase'
 import Icon, { type IconName } from './Icon'
 import { Avatar } from './ui'
+import Bell from './Bell'
 
 export const SITE = 'Isumbong mo kay Sir'
 
@@ -36,7 +37,7 @@ function UserMenu({ role }: { role: string }) {
     <div className="me" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false) }} onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
       {open && <button type="button" className="logout" onClick={() => supabase.auth.signOut()}>Log out</button>}
       <button type="button" className="me-button" aria-expanded={open} onClick={(e) => { e.currentTarget.focus(); setOpen(!open) }}>
-        <Avatar name={profile?.full_name ?? ''} />
+        <Avatar name={profile?.full_name ?? ''} path={profile?.avatar_path} />
         <span><b>{profile?.full_name}</b><br />{role}</span>
       </button>
     </div>
@@ -49,12 +50,11 @@ export function AppLayout() {
   const { pathname } = useLocation()
   const teacher = profile?.role === 'teacher'
   const ready = teacher || enrolment?.status === 'approved'
-  const unread = useLoad<{ id: number }[]>(() => supabase.from('notifications').select('id').is('read_at', null), [pathname])
   const pending = useLoad<{ id: string }[]>(() => supabase.from('tickets').select('id').eq('status', 'pending'), [pathname])
   const waiting = useLoad<{ student_id: string }[]>(() => supabase.from('enrolments').select('student_id').eq('status', 'waiting'), [pathname])
   const links: [string, IconName, string, number?][] = !ready ? [] : teacher
-    ? [['/dashboard', 'home', 'Dashboard'], ['/tickets', 'inbox', 'Tickets', pending.data?.length], ['/calendar', 'cal', 'Calendar'], ['/students', 'users', 'Students', waiting.data?.length], ['/notifications', 'bell', 'Notifications', unread.data?.length]]
-    : [['/dashboard', 'home', 'Dashboard'], ['/tickets', 'inbox', 'My tickets'], ['/book', 'cal', 'Book a time'], ['/notifications', 'bell', 'Notifications', unread.data?.length]]
+    ? [['/dashboard', 'home', 'Dashboard'], ['/tickets', 'inbox', 'Tickets', pending.data?.length], ['/calendar', 'cal', 'Calendar'], ['/students', 'users', 'Students', waiting.data?.length]]
+    : [['/dashboard', 'home', 'Dashboard'], ['/tickets', 'inbox', 'My tickets']]
   return (
     <div className="app">
       <nav className="sidebar" aria-label="Main">
@@ -66,6 +66,7 @@ export function AppLayout() {
         <UserMenu role={classroom?.subject || (teacher ? 'Teacher' : 'Student')} />
       </nav>
       <Outlet />
+      <Bell />
     </div>
   )
 }

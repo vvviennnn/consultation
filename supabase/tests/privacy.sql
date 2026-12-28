@@ -114,3 +114,25 @@ select join_class(:'code');
 select expect((select status from enrolments) = 'removed', 'removed student cannot rejoin the same class');
 select join_class(:'code2');
 select expect((select status from enrolments) = 'waiting', 'declined student can ask to join another class');
+
+-- details, photos, cancelling
+set test.uid = '00000000-0000-0000-0000-000000000003';
+insert into profile_details (user_id, section, guardian_mobile) values ('00000000-0000-0000-0000-000000000003','Sampaguita','0900');
+insert into storage.objects values ('avatars','00000000-0000-0000-0000-000000000003/a.jpg');
+update profiles set avatar_path = '00000000-0000-0000-0000-000000000003/a.jpg' where id = '00000000-0000-0000-0000-000000000003';
+select expect_fail($$insert into storage.objects values ('avatars','00000000-0000-0000-0000-00000000000b/x.jpg')$$, 'cannot upload a photo for someone else');
+set test.uid = '00000000-0000-0000-0000-00000000000b';
+select expect((select count(*) from profile_details) = 1 and (select count(*) from storage.objects where bucket_id='avatars') = 1, 'own teacher sees details and photo');
+set test.uid = '00000000-0000-0000-0000-00000000000a';
+select expect((select count(*) from profile_details) = 0 and (select count(*) from storage.objects where bucket_id='avatars') = 0, 'other teacher sees neither');
+select expect_fail(format($$select cancel_ticket(%L)$$, :'gina'), 'teacher cannot cancel a student ticket');
+set test.uid = '00000000-0000-0000-0000-000000000002';
+select expect_fail(format($$select cancel_ticket(%L)$$, :'gina'), 'cannot cancel a classmate ticket');
+set test.uid = '00000000-0000-0000-0000-000000000003';
+select reply(:'gina', 'hello');
+select cancel_ticket(:'gina');
+select expect((select count(*) from tickets where id = :'gina') = 0 and (select count(*) from messages where ticket_id = :'gina') = 0, 'cancelled ticket and chat gone for student');
+set test.uid = '00000000-0000-0000-0000-00000000000b';
+select expect((select count(*) from tickets) = 0 and (select count(*) from messages) = 0, 'and gone for teacher');
+select expect((select count(*) from notifications where type = 'ticket_cancelled' and actor_id = '00000000-0000-0000-0000-000000000003') = 1, 'teacher told who cancelled');
+select expect_fail(format($$select accept_ticket(%L)$$, :'gina'), 'cannot accept a cancelled ticket');

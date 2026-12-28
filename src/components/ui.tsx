@@ -4,6 +4,7 @@ import { fmtDateTime, liveSlot } from '../lib/dates'
 import { useAuth } from '../lib/auth'
 import { categoryLabel, label, type Status, type Ticket } from '../lib/types'
 import Icon, { type IconName } from './Icon'
+import { supabase } from '../lib/supabase'
 
 /** Two-tone headline: a serif opening followed by a bold ending. */
 export const Headline = ({ soft, bold }: { soft: string; bold?: string }) => (
@@ -29,9 +30,32 @@ export function Banner({ kind = 'info', children }: { kind?: 'info' | 'error' | 
 }
 export const Empty = ({ children }: { children: ReactNode }) => <p className="empty">{children}</p>
 export const StatusLabel = ({ status }: { status: Status }) => <span className={`status ${status}`}>{label(status)}</span>
-export const Avatar = ({ name }: { name: string }) => (
-  <span className="avatar" aria-hidden="true">{name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</span>
-)
+// Signed links for photos, reused while the page is open.
+const photos = new Map<string, Promise<string>>()
+const photoUrl = (path: string) => {
+  let p = photos.get(path)
+  if (!p) {
+    p = supabase.storage.from('avatars').createSignedUrl(path, 86400).then((r) => r.data?.signedUrl ?? '')
+    photos.set(path, p)
+  }
+  return p
+}
+
+/** The person's photo, or their initials. */
+export function Avatar({ name, path, large }: { name: string; path?: string | null; large?: boolean }) {
+  const [src, setSrc] = useState('')
+  useEffect(() => {
+    let on = true
+    setSrc('')
+    if (path) photoUrl(path).then((u) => { if (on) setSrc(u) })
+    return () => { on = false }
+  }, [path])
+  return (
+    <span className={large ? 'avatar large' : 'avatar'} aria-hidden="true">
+      {src ? <img src={src} alt="" /> : name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}
+    </span>
+  )
+}
 
 export function UrgentHelp() {
   const { classroom } = useAuth()

@@ -187,7 +187,7 @@ export function Join() {
 }
 
 const PRIVACY = [
-  ['What we keep', 'Your name, school email, tickets, replies, files and consultation times.'],
+  ['What we keep', 'Your name, school email, tickets, replies, files and consultation times, plus the photo and account details you choose to add. A ticket you cancel is hidden from you and your teacher but stays in the database.'],
   ['Who can see it', 'You and your teacher. Classmates never see your name or your tickets. Whoever manages the database could technically open it.'],
   ['What you should not send', 'Passwords, or private details about a classmate that your teacher does not need.'],
   ['How long we keep it', 'Until the end of the school year, then your tickets are deleted.'],

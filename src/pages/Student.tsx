@@ -8,9 +8,8 @@ import type { Category, Ticket } from '../lib/types'
 import { Banner, Empty, Page, TicketList, UrgentHelp, useAction } from '../components/ui'
 import SlotPicker from '../components/SlotPicker'
 import Icon from '../components/Icon'
-import { useNotes, NoteList } from './Account'
 
-export const TICKET_SELECT = '*, student:profiles!tickets_student_id_fkey(full_name), consultations(*)'
+export const TICKET_SELECT = '*, student:profiles!tickets_student_id_fkey(full_name,avatar_path), consultations(*)'
 export const useTickets = () => useLoad<Ticket[]>(() => supabase.from('tickets').select(TICKET_SELECT).order('updated_at', { ascending: false }))
 
 export function nextConsultations(tickets: Ticket[]) {
@@ -21,7 +20,6 @@ export function nextConsultations(tickets: Ticket[]) {
 export function StudentDashboard() {
   const { profile } = useAuth()
   const { data, error } = useTickets()
-  const notes = useNotes()
   const next = nextConsultations(data ?? []).slice(0, 3)
   return (
     <Page soft={greeting()} bold={profile?.full_name.split(' ')[0]} sub={`${today()}.`}
@@ -35,14 +33,11 @@ export function StudentDashboard() {
             <small>{c.state === 'confirmed' ? `Until ${fmtTime(c.ends_at)}` : c.state === 'offered' ? 'Please confirm this new time' : 'Waiting for your teacher'}</small>
           </Link>
         ))}
-        <h2>New for you</h2>
-        <NoteList notes={(notes.data ?? []).filter((n) => !n.read_at).slice(0, 4)} />
         <UrgentHelp />
       </>}>
       <Banner kind="error">{error}</Banner>
       <div className="between"><h2>Your tickets</h2><Link to="/tickets">See all</Link></div>
       <TicketList tickets={(data ?? []).slice(0, 5)} empty="No tickets yet. When you send one, you can follow it here." />
-      <div className="between"><h2>Need to talk instead?</h2><Link className="btn" to="/book">Book a time</Link></div>
     </Page>
   )
 }
@@ -101,44 +96,6 @@ export function NewTicket() {
         <Banner>Your teacher reads every ticket. If your concern is about your teacher, you can go to the school’s own contact instead.</Banner>
         <Banner kind="error">{error}</Banner>
         <div className="actions"><Link className="btn soft" to="/dashboard">Cancel</Link><button className="btn" disabled={busy}>{busy ? 'Sending…' : 'Send ticket'}</button></div>
-      </Page>
-    </form>
-  )
-}
-
-export function BookTime() {
-  const navigate = useNavigate()
-  const { data } = useTickets()
-  const { busy, error, run } = useAction()
-  const [ticket, setTicket] = useState('')
-  const [slot, setSlot] = useState('')
-  const [version, setVersion] = useState(0)
-  const open = (data ?? []).filter((t) => t.status !== 'resolved' && t.status !== 'declined')
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
-    if (await run(() => supabase.rpc('book_time', { t: ticket, p_slot: slot }))) {
-      navigate(`/tickets/${ticket}`, { state: { notice: 'Your time was requested.' } })
-    } else { setSlot(''); setVersion((v) => v + 1) }
-  }
-  return (
-    <form className="contents" onSubmit={submit}>
-      <Page soft="Pick a time" bold="that suits you" sub="Each consultation is 30 minutes with your teacher."
-        side={<>
-          <h2>Your request</h2>
-          {slot ? <div className="consult"><span>{fmtDateTime(slot)}</span><span className="serif">{fmtTime(slot)}</span></div> : <Empty>Choose a day and a time.</Empty>}
-          {data && !open.length ? <p>A meeting is always about a ticket. <Link to="/tickets/new">Write one first</Link>.</p> : <>
-            <label>About which ticket?
-              <select value={ticket} onChange={(e) => setTicket(e.target.value)} required>
-                <option value="">Choose a ticket</option>
-                {open.map((t) => <option key={t.id} value={t.id}>{t.topic}{liveSlot(t.consultations) ? ' (replaces its time)' : ''}</option>)}
-              </select>
-            </label>
-            <Banner kind="error">{error}</Banner>
-            <button className="btn large wide" disabled={busy || !slot || !ticket}>Ask for this time</button>
-            <p className="hint">Your teacher confirms it. Until then we hold the time for you.</p>
-          </>}
-        </>}>
-        <SlotPicker value={slot} onChange={setSlot} version={version} />
       </Page>
     </form>
   )

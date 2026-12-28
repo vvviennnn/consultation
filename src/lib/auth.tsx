@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { supabase } from './supabase'
+import { useLive, useLiveTick } from './live'
 import type { Classroom, Enrolment, Profile } from './types'
 
 type State = {
@@ -30,6 +31,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } else { setProfile(null); setEnrolment(null); setClassroom(null) }
     setLoading(false)
   }, [])
+
+  // Approval, class details and the photo can change while the page is open.
+  const live = useLiveTick()
+  useEffect(() => { if (live) refresh() }, [live, refresh])
+  useLive(profile?.id)
 
   useEffect(() => {
     refresh()

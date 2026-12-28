@@ -8,7 +8,8 @@ create table storage.objects (bucket_id text, name text);
 alter table storage.objects enable row level security;
 grant usage on schema public, auth, storage to anon, authenticated;
 grant execute on function auth.uid() to anon, authenticated;
-grant select, insert on storage.objects to authenticated;
+grant select, insert, update, delete on storage.objects to authenticated;
+create publication supabase_realtime;
 -- Supabase grants everything on new public objects by default; mirror that.
 alter default privileges in schema public grant all on tables to anon, authenticated;
 alter default privileges in schema public grant execute on functions to anon, authenticated;

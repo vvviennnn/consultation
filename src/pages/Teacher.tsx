@@ -109,11 +109,11 @@ export function Calendar() {
   )
 }
 
-type Student = Enrolment & { profile: { full_name: string; email: string } }
+type Student = Enrolment & { profile: { full_name: string; email: string; avatar_path: string | null } }
 
 export function Students() {
   const { profile, classroom, refresh } = useAuth()
-  const students = useLoad<Student[]>(() => supabase.from('enrolments').select('*, profile:profiles!enrolments_student_id_fkey(full_name,email)').order('created_at'))
+  const students = useLoad<Student[]>(() => supabase.from('enrolments').select('*, profile:profiles!enrolments_student_id_fkey(full_name,email,avatar_path)').order('created_at'))
   const code = useLoad<{ join_code: string }>(() => supabase.from('class_secret').select('join_code').single())
   const tickets = useTickets()
   const { busy, error, run } = useAction()
@@ -130,7 +130,7 @@ export function Students() {
   const count = (id: string) => tickets.data?.filter((t) => t.student_id === id).length ?? 0
   const row = (s: Student) => (
     <li key={s.student_id} className="row">
-      <Avatar name={s.profile.full_name} />
+      <Avatar name={s.profile.full_name} path={s.profile.avatar_path} />
       <span className="grow"><strong>{s.profile.full_name}</strong><small>{s.profile.email}</small></span>
       {s.status === 'approved' && <Link to={`/tickets?q=${encodeURIComponent(s.profile.full_name)}`}>{count(s.student_id)} {count(s.student_id) === 1 ? 'ticket' : 'tickets'}</Link>}
       {s.status !== 'approved' && <button className="btn small" disabled={busy} onClick={() => set(s.student_id, 'approved')}>Approve</button>}
