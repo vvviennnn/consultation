@@ -48,6 +48,7 @@ export function Home() {
           </div>
         </div>
         <div className="art" aria-hidden="true">
+          <img src="mascot.png" alt="" className="buddy hero-buddy" />
           <div className="float one">
             <div className="between"><small>Class-related</small><StatusLabel status="accepted" /></div>
             <p className="serif">Quiz 3 score does<br />not match my paper</p>
@@ -80,6 +81,11 @@ export function Home() {
         </div>
         <div><h2 className="serif">Know where<br />it stands</h2><p>Every answer and change stays on the ticket, so you never have to ask twice.</p></div>
       </section>
+      <section className="hello" data-reveal>
+        <img src="mascot-wave.png" alt="" className="buddy" />
+        <div><h2 className="serif">Sir is listening</h2><p>Say what is on your mind. You get an answer, and a time to talk if you want one.</p></div>
+        <Link className="btn large" to="/join">Join your class</Link>
+      </section>
       <section className="band" data-reveal>
         <h2 className="serif">Private from<br />the first word</h2>
         <ul>
@@ -98,7 +104,7 @@ export function Home() {
 function Gate({ title, sub, soft, bold, art, children }: { title: string; sub: string; soft: string; bold: string; art: ReactNode; children: ReactNode }) {
   return (
     <div className="gate">
-      <div className="gate-art"><Logo /><div className="float" aria-hidden="true">{art}</div><p className="shout">{bold}<br /><span className="serif">{soft}</span></p></div>
+      <div className="gate-art"><Logo /><div className="float" aria-hidden="true"><img src="mascot.png" alt="" className="buddy peek" />{art}</div><p className="shout">{bold}<br /><span className="serif">{soft}</span></p></div>
       <main><div><h1>{title}</h1><p className="hint">{sub}</p>{children}</div></main>
     </div>
   )

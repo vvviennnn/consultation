@@ -18,6 +18,7 @@ function Only({ role, children }: { role?: 'student' | 'teacher'; children: Reac
   if (profile?.role === 'student' && enrolment?.status !== 'approved') {
     return (
       <Page soft="Almost there," bold="waiting for approval">
+        <img src="mascot-wave.png" alt="" className="buddy waiting" />
         <p>Your teacher needs to approve your account first. You can also join another class in My classes.</p>
         <div className="actions start"><button className="btn" onClick={refresh}>Check again</button><button className="btn soft" onClick={() => supabase.auth.signOut()}>Log out</button></div>
       </Page>

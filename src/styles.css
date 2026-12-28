@@ -162,7 +162,7 @@ dialog::backdrop { background: rgba(14, 50, 48, .45); }
 .float { background: #fff; border-radius: 22px; box-shadow: var(--lift); padding: 26px; width: 440px; display: flex; flex-direction: column; gap: 12px; }
 .float p.serif { font-size: 32px; line-height: 1.12; }
 .float small { color: var(--muted); }
-.hero .float { position: absolute; } .hero .one { left: 40px; top: 52px; } .hero .two { right: 36px; bottom: 48px; width: 390px; }
+.hero .float { position: absolute; } .hero .one { left: 40px; top: 52px; } .hero .two { right: 24px; bottom: 48px; width: 390px; }
 .quote { background: #EEF6F2; border-radius: 14px; padding: 14px 16px; }
 .feature { display: flex; justify-content: space-between; align-items: center; gap: 40px; margin-top: 72px; }
 .feature h2 { font-size: 44px; line-height: 1.08; margin-bottom: 14px; }
@@ -293,3 +293,22 @@ dialog .date { aspect-ratio: auto; height: 38px; } dialog .month { gap: 6px; }
 .side .code-boxes i { height: 44px; font-size: 18px; border-radius: 8px; }
 .side .code-form label { font-size: 16px; }
 .mark { border-radius: 12px; flex: none; }
+/* the mascot */
+.buddy { display: block; height: auto; pointer-events: none; filter: drop-shadow(0 10px 14px rgba(14, 50, 48, .18)); }
+.hero-buddy { position: absolute; left: 0; bottom: 0; width: 180px; z-index: 1; }
+.hello { display: flex; align-items: center; gap: 36px; margin-top: 72px; padding: 28px 48px; border-radius: 36px; background: var(--wash); }
+.hello .buddy { width: 150px; flex: none; }
+.hello > div { flex: 1; } .hello h2 { font-size: 40px; } .hello p { color: var(--muted); }
+.float { position: relative; } .hero .float { position: absolute; }
+.gate-art .float { margin-top: 130px; }
+.peek { position: absolute; right: 18px; bottom: 100%; width: 140px; }
+.join-art { position: relative; }
+.corner { position: absolute; right: 40px; bottom: 0; width: 200px; }
+.waiting { width: 160px; }
+.all-clear { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 20px; } .all-clear .buddy { width: 110px; }
+@media (prefers-reduced-motion: no-preference) {
+  .buddy { animation: hop 4s ease-in-out infinite; }
+  .hello .buddy, .waiting, .all-clear .buddy { animation: wag 2.8s ease-in-out infinite; transform-origin: 50% 100%; }
+}
+@keyframes hop { 50% { transform: translateY(-9px); } }
+@keyframes wag { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-6deg); } 80% { transform: rotate(5deg); } 90% { transform: rotate(-3deg); } }

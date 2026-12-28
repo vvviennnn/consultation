@@ -23,6 +23,7 @@ export default function ClassCode({ removed }: { removed?: boolean }) {
             ))}
           </ol>
         </div>
+        <img src="mascot.png" alt="" className="buddy corner" />
       </section>
       <main>
         <div className="join-box">

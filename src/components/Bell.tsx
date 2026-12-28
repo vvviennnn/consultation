@@ -50,7 +50,7 @@ function NoteList({ notes, onOpen }: { notes: Note[]; onOpen: () => void }) {
   const navigate = useNavigate()
   const { error, run } = useAction()
   const [menu, setMenu] = useState<number | null>(null)
-  if (!notes.length) return <Empty>Nothing new.</Empty>
+  if (!notes.length) return <div className="all-clear"><img src="mascot-wave.png" alt="" className="buddy" /><Empty>Nothing new.</Empty></div>
   const open = (n: Note) => {
     if (!n.read_at) run(() => setRead(n.id, true))
     onOpen()
