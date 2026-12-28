@@ -14,6 +14,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   deploy:
+    # Skipped until the database address is set, so early pushes do not fail.
+    if: vars.VITE_SUPABASE_URL != ''
     runs-on: ubuntu-latest
     environment:
       name: github-pages
