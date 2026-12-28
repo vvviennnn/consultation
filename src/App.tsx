@@ -1,18 +1,40 @@
-import type { ReactNode } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './lib/auth'
 import { configured, supabase } from './lib/supabase'
 import { AppLayout } from './components/Layout'
-import { Page } from './components/ui'
+import { Banner, Page } from './components/ui'
 import { Home, Join, Login, Privacy, Reset } from './pages/Public'
 import { BookTime, NewTicket, StudentDashboard } from './pages/Student'
 import { TicketDetail, Tickets } from './pages/TicketPages'
 import { Calendar, Students, TeacherDashboard } from './pages/Teacher'
 import Account from './pages/Account'
 
+function ClassCode() {
+  const { refresh } = useAuth()
+  const [code, setCode] = useState('')
+  const [error, setError] = useState('')
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    const r = await supabase.rpc('join_class', { code })
+    if (r.error) setError(r.error.message); else refresh()
+  }
+  return (
+    <Page soft="One more step," bold="enter your class code">
+      <form className="narrow" onSubmit={submit}>
+        <label>Class code<input className="code-input" value={code} onChange={(e) => setCode(e.target.value)} maxLength={8} required /></label>
+        <Banner kind="error">{error}</Banner>
+        <button className="btn">Ask to join</button>
+        <button type="button" className="btn soft" onClick={() => supabase.auth.signOut()}>Log out</button>
+      </form>
+    </Page>
+  )
+}
+
 // These guards only tidy the screens. The database rules are what protect the data.
 function Only({ role, children }: { role?: 'student' | 'teacher'; children: ReactNode }) {
   const { profile, enrolment, refresh } = useAuth()
+  if (profile?.role === 'student' && !enrolment) return <ClassCode />
   if (profile?.role === 'student' && enrolment?.status !== 'approved') {
     const removed = enrolment?.status === 'removed'
     return (
@@ -34,6 +56,10 @@ function Screens() {
   const { loading, recovering, profile } = useAuth()
   const { pathname } = useLocation()
   if (!configured) return <div className="public"><h1>Setup needed</h1><p>Add the Supabase Project URL and publishable key, then rebuild. The steps are in the README.</p></div>
+  if (profile && sessionStorage.getItem('after-google')) {
+    sessionStorage.removeItem('after-google')
+    return <Navigate to="/dashboard" replace />
+  }
   if (loading) return <div className="public"><p>Loading…</p></div>
   if (recovering && pathname !== '/reset') return <Navigate to="/reset" replace />
   return (

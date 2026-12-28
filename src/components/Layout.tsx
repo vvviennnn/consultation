@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { useLoad } from '../lib/useLoad'
@@ -5,13 +6,41 @@ import { supabase } from '../lib/supabase'
 import Icon, { type IconName } from './Icon'
 import { Avatar } from './ui'
 
+export const SITE = 'Isumbong mo kay Sir'
+
+/** A teacher beside a blackboard. */
+const Mark = () => (
+  <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+    <rect width="36" height="36" rx="10" fill="#0F6B5C" />
+    <rect x="5" y="7" width="18" height="14" rx="2" fill="none" stroke="#FFF2A8" strokeWidth="2" />
+    <path d="M9 12h8M9 16h5" stroke="#FFF2A8" strokeWidth="2" strokeLinecap="round" />
+    <circle cx="27" cy="17" r="4" fill="#fff" />
+    <path d="M20 31c.5-5.5 3.2-8 7-8s6.5 2.500 7 8z" fill="#fff" />
+    <path d="M24 26l-6-8" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+  </svg>
+)
+
 export function Logo() {
   const { classroom } = useAuth()
   return (
     <Link to="/" className="logo">
-      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="9" fill="#0F6B5C" /><path d="M8 20V10h6v10M16 20v-6h6v6" stroke="#FFF2A8" strokeWidth="3" fill="none" /></svg>
-      {classroom?.name ?? 'Our class'}
+      <Mark />
+      <span>{classroom?.name ?? SITE}</span>
     </Link>
+  )
+}
+
+function UserMenu({ role }: { role: string }) {
+  const { profile } = useAuth()
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="me" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false) }} onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
+      {open && <button type="button" className="logout" onClick={() => supabase.auth.signOut()}>Log out</button>}
+      <button type="button" className="me-button" aria-expanded={open} onClick={(e) => { e.currentTarget.focus(); setOpen(!open) }}>
+        <Avatar name={profile?.full_name ?? ''} />
+        <span><b>{profile?.full_name}</b><br />{role}</span>
+      </button>
+    </div>
   )
 }
 
@@ -35,10 +64,7 @@ export function AppLayout() {
           <NavLink key={to} to={to}><Icon name={icon} /><span className="grow">{text}</span>{count ? <b>{count}</b> : null}</NavLink>
         ))}
         <NavLink to="/account"><Icon name="user" /><span className="grow">My account</span></NavLink>
-        <div className="me">
-          <Avatar name={profile?.full_name ?? ''} />
-          <span><b>{profile?.full_name}</b><br />{classroom?.subject || (teacher ? 'Teacher' : 'Student')}</span>
-        </div>
+        <UserMenu role={classroom?.subject || (teacher ? 'Teacher' : 'Student')} />
       </nav>
       <Outlet />
     </div>

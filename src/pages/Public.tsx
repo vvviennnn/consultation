@@ -1,6 +1,6 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { googleEnabled, supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { Banner, StatusLabel, UrgentHelp, useAction } from '../components/ui'
 import { Logo, PublicFooter, PublicHeader } from '../components/Layout'
@@ -17,7 +17,7 @@ export function Home() {
       <section className="hero">
         <div>
           <h1><span className="serif">A quiet place</span><br />to ask your<br />teacher</h1>
-          <p>Send a question or a concern about class, then book a time to talk. Only you and your teacher can see it.</p>
+          <p>Send a question or a concern about class, then book a time to talk. Only you and your teachers can see it.</p>
           <div className="actions start">
             <Link className="btn large" to={profile ? '/dashboard' : '/login'}>Send a ticket</Link>
             {!profile && <Link className="btn soft large" to="/join">Join with a class code</Link>}
@@ -76,6 +76,27 @@ function Gate({ title, sub, soft, bold, art, children }: { title: string; sub: s
   )
 }
 
+function GoogleButton() {
+  const [on, setOn] = useState(false)
+  const { error, run } = useAction()
+  useEffect(() => { googleEnabled().then(setOn) }, [])
+  if (!on) return null
+  const go = () => {
+    sessionStorage.setItem('after-google', '1')
+    run(() => supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: siteUrl() } }))
+  }
+  return (
+    <>
+      <button type="button" className="btn outline large wide" onClick={go}>
+        <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.400 30.300 0 24 0 14.600 0 6.500 5.400 2.600 13.200l7.900 6.100C12.400 13.600 17.700 9.500 24 9.500z"/><path fill="#4285F4" d="M46.500 24.500c0-1.600-.1-3.100-.4-4.500H24v9h12.700c-.6 3-2.300 5.500-4.800 7.200l7.700 6c4.500-4.200 6.900-10.300 6.900-17.700z"/><path fill="#FBBC05" d="M10.500 28.700a14.500 14.500 0 0 1 0-9.400l-7.900-6.100a24 24 0 0 0 0 21.600z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.2 1.400-4.900 2.3-8.2 2.3-6.3 0-11.600-4.100-13.500-9.800l-7.9 6.1C6.500 42.600 14.600 48 24 48z"/></svg>
+        Sign in with Google
+      </button>
+      <Banner kind="error">{error}</Banner>
+      <p className="or">or use your email</p>
+    </>
+  )
+}
+
 export function Login() {
   const { profile } = useAuth()
   const { busy, error, run } = useAction()
@@ -88,6 +109,7 @@ export function Login() {
   return (
     <Gate title="Log in to your class" sub="See your tickets and consultations." bold="Welcome back," soft="let’s pick this up"
       art={<><div className="between"><b>Your time is confirmed</b><StatusLabel status="accepted" /></div><p className="serif">Wednesday</p><small>3:20 PM to 3:40 PM, with your teacher</small></>}>
+      <GoogleButton />
       <form onSubmit={submit}>
         <label>School email<input name="email" type="email" autoComplete="email" placeholder="name@school.edu.ph" required /></label>
         <label>Password<input name="password" type="password" autoComplete="current-password" placeholder="Enter your password" required /></label>
@@ -149,6 +171,7 @@ export function Join() {
     <Gate title="Join with your class code" sub="Your teacher shares the code and approves you." bold="One code," soft="then you’re in"
       art={<ol className="steps"><li className="done"><i><Icon name="check" size={15} /></i><span><b>Enter the class code</b>From your teacher</span></li><li className="now"><i><Icon name="clock" size={15} /></i><span><b>Your teacher approves you</b>Usually the same day</span></li><li><i><Icon name="clock" size={15} /></i><span><b>Send your first ticket</b>Only your teacher sees it</span></li></ol>}>
       {done ? <Banner kind="success">Check your email to confirm your address. Your teacher then approves your account.</Banner> : (
+        <><GoogleButton />
         <form onSubmit={submit}>
           <label>Class code<input name="code" className="code-input" maxLength={8} autoComplete="off" required /></label>
           <label>Full name<input name="name" maxLength={80} autoComplete="name" placeholder="As it appears on your school ID" required /></label>
@@ -157,7 +180,7 @@ export function Join() {
           <label className="check"><input type="checkbox" required /><span>I have read the <Link to="/privacy">privacy notice</Link></span></label>
           <Banner kind="error">{error}</Banner>
           <button className="btn large wide" disabled={busy}>{busy ? 'Sending…' : 'Ask to join'}</button>
-        </form>
+        </form></>
       )}
     </Gate>
   )
@@ -165,7 +188,7 @@ export function Join() {
 
 const PRIVACY = [
   ['What we keep', 'Your name, school email, tickets, replies, files and consultation times.'],
-  ['Who can see it', 'You and your teacher. Classmates never see your name or your tickets. Whoever manages the database could technically open it.'],
+  ['Who can see it', 'You and the class teachers. Classmates never see your name or your tickets. Whoever manages the database could technically open it.'],
   ['What you should not send', 'Passwords, or private details about a classmate that your teacher does not need.'],
   ['How long we keep it', 'Until the end of the school year, then your tickets are deleted.'],
   ['Your rights', 'You can ask to see, correct or delete your data under the Data Privacy Act of 2012.'],

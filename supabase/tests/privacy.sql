@@ -70,3 +70,26 @@ select expect((select count(*) from tickets) = 0, 'removed student loses access'
 reset role; set role anon; set test.uid = '';
 select expect_fail($$select * from tickets$$, 'signed out cannot read tickets');
 select expect_fail($$select * from open_slots(current_date, current_date)$$, 'signed out cannot list slots');
+
+-- more than one teacher, and joining after a Google sign-in
+reset role; reset test.uid;
+insert into auth.users values ('00000000-0000-0000-0000-00000000000b','teacher2@x.test','{"full_name":"Second Teacher"}');
+select make_teacher('teacher2@x.test');
+insert into auth.users values ('00000000-0000-0000-0000-000000000003','gina@x.test','{"full_name":"Gina"}');
+set role authenticated;
+set test.uid = '00000000-0000-0000-0000-000000000003';
+select expect_fail($$select join_class('NOPE')$$, 'wrong code cannot join');
+select join_class(:'code');
+select expect((select status from enrolments) = 'waiting', 'Google account joins and waits for approval');
+select expect_fail($$select create_ticket('class','t','d')$$, 'still needs approval');
+set test.uid = '00000000-0000-0000-0000-000000000002';
+select create_ticket('class','Notes','I missed a lesson') as ben \gset
+select expect_fail(format($$select notify_teachers(%L,'x')$$, :'ben'), 'cannot call internal notify_teachers');
+set test.uid = '00000000-0000-0000-0000-00000000000b';
+select expect((select count(*) from tickets where id = :'ben') = 1, 'second teacher sees tickets');
+select expect((select count(*) from notifications where ticket_id = :'ben') = 1, 'second teacher notified');
+set test.uid = '00000000-0000-0000-0000-00000000000a';
+select expect((select count(*) from notifications where ticket_id = :'ben') = 1, 'first teacher notified');
+set test.uid = '00000000-0000-0000-0000-000000000001';
+select join_class(:'code');
+select expect((select status from enrolments) = 'removed', 'removed student cannot rejoin');
