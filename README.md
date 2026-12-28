@@ -7,6 +7,11 @@ declines, reschedules and resolves them.
 
 Built with React, Vite and Supabase (accounts, database, file storage), hosted on Vercel.
 
+## Video calls
+
+A confirmed consultation shows **Join video call**, which opens a free meet.jit.si room in a new tab.
+The teacher joins first and signs in there (Google or GitHub) to start the meeting.
+
 ## Setup (once)
 
 1. In the Supabase SQL editor, run the files in `supabase/migrations/` in order.

@@ -85,6 +85,9 @@ export function TicketDetail() {
     const r = await supabase.storage.from('attachments').createSignedUrl(a.path, 60, { download: a.file_name })
     if (r.error) setError(r.error.message); else window.location.assign(r.data.signedUrl)
   }
+  // The room name comes from the booking's random id, which only this student and teacher can read.
+  const join = booked?.state === 'confirmed' && Date.parse(booked.ends_at) > Date.now() &&
+    <a className="btn" href={`https://meet.jit.si/isumbong-${booked.id.replace(/-/g, '')}`} target="_blank" rel="noreferrer">Join video call</a>
   const bubble = (key: string, name: string, when: string, body: string, mine: boolean) => (
     <article key={key} className={mine ? 'message mine' : 'message'}>
       <Avatar name={name} /><div><b>{name}</b> <small>{fmtDateTime(when)}</small><p>{body}</p></div>
@@ -100,6 +103,7 @@ export function TicketDetail() {
           {booked ? <div className="consult"><span>{fmtDateTime(booked.starts_at)}</span>
             <span className="serif">{booked.state === 'confirmed' ? 'Confirmed' : booked.state === 'offered' ? 'New time offered' : 'Waiting for a yes'}</span>
             <small>{fmtTime(booked.starts_at)} to {fmtTime(booked.ends_at)}</small></div> : <Empty>Nothing booked.</Empty>}
+          {join && <>{join}<p className="hint">Opens in a new tab. Your teacher starts the call.</p></>}
           <div className="actions start">
             {booked?.state === 'offered' && <button className="btn" disabled={busy} onClick={() => act('confirm_time')}>Confirm this time</button>}
             {open && <Link className="btn soft" to="/book">{booked ? 'Change time' : 'Book a time'}</Link>}
@@ -120,6 +124,7 @@ export function TicketDetail() {
       {teacher && open && (
         <div className="decide">
           <div>{booked ? <><small>{booked.state === 'confirmed' ? `${first} meets you` : booked.state === 'offered' ? `Waiting for ${first} to confirm` : `${first} asks to meet`}</small><b>{fmtDateTime(booked.starts_at)}</b></> : <><small>No meeting requested</small><b>Reply, accept or decline</b></>}</div>
+          {join}
           {t.status !== 'accepted' && booked?.state !== 'offered' && <button className="btn" disabled={busy} onClick={() => act('accept_ticket')}>Accept</button>}
           <button className="btn white" onClick={() => setDialog('offer')}>Offer a new time</button>
           {booked && <button className="btn white" onClick={() => setDialog('cancel')}>Cancel time</button>}
