@@ -1,11 +1,11 @@
 export type Status = 'pending' | 'accepted' | 'rescheduled' | 'declined' | 'resolved'
 export type Category = 'class' | 'concern'
 export type Profile = { id: string; full_name: string; email: string; role: 'student' | 'teacher'; email_updates: boolean; avatar_path: string | null }
-export type Classroom = { name: string; subject: string; school_name: string; emergency_contact: string }
-export type Enrolment = { student_id: string; status: 'waiting' | 'approved' | 'removed' }
+export type Classroom = { teacher_id: string; name: string; subject: string; school_name: string; emergency_contact: string }
+export type Enrolment = { student_id: string; teacher_id: string; status: 'waiting' | 'approved' | 'removed' }
 export type Consultation = { id: string; ticket_id: string; starts_at: string; ends_at: string; state: 'requested' | 'offered' | 'confirmed' | 'declined' | 'cancelled' }
 export type Ticket = {
-  id: string; student_id: string; category: Category; topic: string; description: string
+  id: string; student_id: string; teacher_id: string; category: Category; topic: string; description: string
   status: Status; reply_due: string; created_at: string; updated_at: string
   student?: { full_name: string; avatar_path: string | null }; teacher?: { full_name: string; avatar_path: string | null }; by_teacher?: boolean; consultations?: Consultation[]
 }

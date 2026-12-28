@@ -110,10 +110,9 @@ set test.uid = '00000000-0000-0000-0000-00000000000b';
 select expect((select count(*) from tickets) = 1, 'second teacher sees own ticket');
 select expect((select count(*) from notifications where ticket_id = :'gina') = 1, 'second teacher notified');
 set test.uid = '00000000-0000-0000-0000-000000000001';
-select join_class(:'code');
-select expect((select status from enrolments) = 'removed', 'removed student cannot rejoin the same class');
+select expect_fail(format($$select join_class(%L)$$, :'code'), 'removed student cannot rejoin the same class');
 select join_class(:'code2');
-select expect((select status from enrolments) = 'waiting', 'declined student can ask to join another class');
+select expect((select status from enrolments where teacher_id = '00000000-0000-0000-0000-00000000000b') = 'waiting', 'declined student can ask to join another class');
 
 -- details, photos, cancelling
 set test.uid = '00000000-0000-0000-0000-000000000003';
@@ -148,3 +147,20 @@ select expect((select count(*) from notifications where ticket_id = :'set1' and 
 select expect_fail(format($$select teacher_book('00000000-0000-0000-0000-000000000003','x','',%L)$$, :'free'), 'student cannot use teacher booking');
 select confirm_time(:'set1');
 select expect((select state from consultations where ticket_id = :'set1') = 'confirmed', 'student confirms the teacher time');
+
+-- one student in two classes
+set test.uid = '00000000-0000-0000-0000-000000000003';
+select join_class(:'code');
+select expect_fail(format($$select join_class(%L)$$, :'code'), 'cannot ask twice');
+set test.uid = '00000000-0000-0000-0000-00000000000a';
+select set_enrolment('00000000-0000-0000-0000-000000000003','approved');
+select expect((select count(*) from tickets where id = :'set1') = 0, 'first teacher does not see the second class ticket');
+set test.uid = '00000000-0000-0000-0000-000000000003';
+select expect((select count(*) from enrolments where status = 'approved') = 2, 'student is in two classes');
+select expect((select count(*) from classroom) = 2, 'student reads both classes');
+select expect_fail($$select create_ticket('class','x','y')$$, 'must choose a class when in two');
+select create_ticket('class','For first teacher','y', null, '00000000-0000-0000-0000-00000000000a') as two \gset
+select expect((select teacher_id from tickets where id = :'two') = '00000000-0000-0000-0000-00000000000a', 'ticket goes to the chosen teacher');
+select expect((select count(*) from open_slots(current_date+7, current_date+7, '00000000-0000-0000-0000-00000000000a')) > 0, 'sees chosen teacher times');
+set test.uid = '00000000-0000-0000-0000-00000000000b';
+select expect((select count(*) from tickets where id = :'two') = 0, 'second teacher does not see it');

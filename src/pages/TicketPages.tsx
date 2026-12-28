@@ -47,7 +47,8 @@ type Attachment = { id: string; path: string; file_name: string }
 export function TicketDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { profile } = useAuth()
+  const { profile, classes } = useAuth()
+  const manyClasses = classes.length > 1
   const teacher = profile?.role === 'teacher'
   const notice = (useLocation().state as { notice?: string } | null)?.notice
   const ticket = useLoad<Ticket>(() => supabase.from('tickets').select(TICKET_SELECT).eq('id', id!).maybeSingle(), [id])
@@ -161,7 +162,7 @@ export function TicketDetail() {
         <Dialog title="Offer a new time" confirm="Send new time" busy={busy} error={error} onClose={close}
           onSubmit={() => slot ? act('offer_time', { p_slot: slot }) : setError('Choose a time first.')}>
           <p className="hint">{first} will be asked to confirm. The time is held until then.</p>
-          <SlotPicker value={slot} onChange={setSlot} />
+          <SlotPicker value={slot} onChange={setSlot} teacher={manyClasses ? t.teacher_id : undefined} />
         </Dialog>
       )}
       {dialog === 'cancel' && <Dialog title="Cancel this consultation?" cancel="Keep it" confirm="Cancel consultation" danger busy={busy} error={error} onClose={close} onSubmit={() => act('cancel_time')}><p className="hint">The time opens for a classmate. The ticket stays open.</p></Dialog>}
@@ -169,7 +170,7 @@ export function TicketDetail() {
         <Dialog title="Pick a time" confirm="Ask for this time" busy={busy} error={error} onClose={close}
           onSubmit={() => slot ? act('book_time', { p_slot: slot }) : setError('Choose a time first.')}>
           <p className="hint">Your teacher confirms it. Until then we hold the time for you.</p>
-          <SlotPicker value={slot} onChange={setSlot} />
+          <SlotPicker value={slot} onChange={setSlot} teacher={manyClasses ? t.teacher_id : undefined} />
         </Dialog>
       )}
       {dialog === 'remove' && (

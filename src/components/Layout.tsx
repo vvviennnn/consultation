@@ -48,7 +48,7 @@ function UserMenu({ role }: { role: string }) {
 
 /** Signed-in pages: the side navigation from the design. */
 export function AppLayout() {
-  const { profile, enrolment, classroom } = useAuth()
+  const { profile, enrolment, classroom, classes } = useAuth()
   const { pathname } = useLocation()
   const teacher = profile?.role === 'teacher'
   const ready = teacher || enrolment?.status === 'approved'
@@ -64,8 +64,9 @@ export function AppLayout() {
         {links.map(([to, icon, text, count]) => (
           <NavLink key={to} to={to}><Icon name={icon} /><span className="grow">{text}</span>{count ? <b>{count}</b> : null}</NavLink>
         ))}
+        {!teacher && <NavLink to="/classes"><Icon name="users" /><span className="grow">My classes</span></NavLink>}
         <NavLink to="/account"><Icon name="user" /><span className="grow">My account</span></NavLink>
-        <UserMenu role={classroom?.subject || (teacher ? 'Teacher' : 'Student')} />
+        <UserMenu role={(classes.length < 2 && classroom?.subject) || (teacher ? 'Teacher' : 'Student')} />
       </nav>
       <Outlet />
       <Bell />

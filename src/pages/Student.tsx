@@ -55,6 +55,10 @@ export const ACCEPT = FILE_TYPES.join(',')
 export function NewTicket() {
   const navigate = useNavigate()
   const { busy, error, setError, run } = useAction()
+  const { classes } = useAuth()
+  const joined = classes.filter((c) => c.status === 'approved')
+  const [chosen, setChosen] = useState('')
+  const teacher = joined.length === 1 ? joined[0].teacher_id : chosen
   const [slot, setSlot] = useState('')
   const [version, setVersion] = useState(0)
   const [file, setFile] = useState<File | null>(null)
@@ -65,7 +69,7 @@ export function NewTicket() {
     let id = ''
     const ok = await run(async () => {
       const r = await supabase.rpc('create_ticket', {
-        p_category: f.get('category') as Category, p_topic: f.get('topic'), p_description: f.get('description'), p_slot: slot || null,
+        p_category: f.get('category') as Category, p_topic: f.get('topic'), p_description: f.get('description'), p_slot: slot || null, ...(joined.length > 1 && { p_teacher: teacher }),
       })
       id = r.data as string
       return r
@@ -80,10 +84,16 @@ export function NewTicket() {
         side={<>
           <h2>Ask for a time to talk</h2>
           <p className="hint">You can skip this and just get a reply.</p>
-          <SlotPicker value={slot} onChange={setSlot} version={version} />
+          {!teacher ? <Empty>Choose a class first to see its free times.</Empty> : <SlotPicker value={slot} onChange={setSlot} version={version} teacher={joined.length > 1 ? teacher : undefined} />}
           {slot && <Banner kind="warning">We hold {fmtTime(slot)} for you until your teacher answers.</Banner>}
           <UrgentHelp />
         </>}>
+        {joined.length > 1 && <label>Which class is this for?
+          <select value={chosen} onChange={(e) => { setChosen(e.target.value); setSlot('') }} required>
+            <option value="">Choose a class</option>
+            {joined.map((c) => <option key={c.teacher_id} value={c.teacher_id}>{c.room?.name}, {c.teacher?.full_name}</option>)}
+          </select>
+        </label>}
         <fieldset className="choices">
           <legend>What is it about?</legend>
           <label><input type="radio" name="category" value="class" defaultChecked /><span><b>Class-related</b>Scores, lessons, projects or homework</span></label>

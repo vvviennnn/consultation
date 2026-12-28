@@ -5,8 +5,10 @@ import type { Classroom, Enrolment, Profile } from './types'
 
 type State = {
   loading: boolean; recovering: boolean; profile: Profile | null; enrolment: Enrolment | null
-  classroom: Classroom | null; refresh: () => Promise<void>; doneRecovering: () => void
+  classroom: Classroom | null; classes: Class[]; refresh: () => Promise<void>; doneRecovering: () => void
 }
+/** One class a student belongs to, or asked to join. */
+export type Class = Enrolment & { room: Classroom | null; teacher: { full_name: string; avatar_path: string | null } | null }
 const Ctx = createContext<State>(null!)
 export const useAuth = () => useContext(Ctx)
 
@@ -16,19 +18,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [enrolment, setEnrolment] = useState<Enrolment | null>(null)
   const [classroom, setClassroom] = useState<Classroom | null>(null)
+  const [classes, setClasses] = useState<Class[]>([])
 
   const refresh = useCallback(async () => {
     const { data } = await supabase.auth.getSession()
     const uid = data.session?.user.id
     if (uid) {
-      const [p, e] = await Promise.all([
+      const [p, e, rooms] = await Promise.all([
         supabase.from('profiles').select('*').eq('id', uid).maybeSingle(),
-        supabase.from('enrolments').select('*').eq('student_id', uid).maybeSingle(),
+        supabase.from('enrolments').select('*, teacher:profiles!enrolments_teacher_id_fkey(full_name,avatar_path)').eq('student_id', uid).order('created_at'),
+        // A student reads their teachers' classes, a teacher reads their own.
+        supabase.from('classroom').select('*'),
       ])
-      // A student reads their teacher's class, a teacher reads their own.
-      const room = await supabase.from('classroom').select('*').maybeSingle()
-      setProfile(p.data); setEnrolment(e.data); setClassroom(room.data)
-    } else { setProfile(null); setEnrolment(null); setClassroom(null) }
+      const mine = ((e.data ?? []) as Omit<Class, 'room'>[]).map((x) => ({ ...x, room: (rooms.data as Classroom[] | null)?.find((r) => r.teacher_id === x.teacher_id) ?? null }))
+      // The best standing decides what the student can open: approved, then waiting, then removed.
+      const best = mine.find((x) => x.status === 'approved') ?? mine.find((x) => x.status === 'waiting') ?? mine[0] ?? null
+      setProfile(p.data); setClasses(mine); setEnrolment(best)
+      setClassroom((p.data?.role === 'teacher' ? (rooms.data as Classroom[] | null)?.[0] : best?.room) ?? null)
+    } else { setProfile(null); setClasses([]); setEnrolment(null); setClassroom(null) }
     setLoading(false)
   }, [])
 
@@ -47,5 +54,5 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => data.subscription.unsubscribe()
   }, [refresh])
 
-  return <Ctx.Provider value={{ loading, recovering, profile, enrolment, classroom, refresh, doneRecovering: () => setRecovering(false) }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ loading, recovering, profile, enrolment, classroom, classes, refresh, doneRecovering: () => setRecovering(false) }}>{children}</Ctx.Provider>
 }

@@ -287,3 +287,8 @@ button.weekday:hover { color: var(--ink); text-decoration: underline; }
 @keyframes drift { from { background-position: 0% 0%; } to { background-position: 100% 100%; } }
 @keyframes bob { 50% { transform: translateY(-14px); } }
 dialog .date { aspect-ratio: auto; height: 38px; } dialog .month { gap: 6px; }
+/* class code form, on the join page and in My classes */
+.join-box { width: 100%; max-width: 534px; display: flex; flex-direction: column; gap: 20px; }
+.side .code-boxes { grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.side .code-boxes i { height: 44px; font-size: 18px; border-radius: 8px; }
+.side .code-form label { font-size: 16px; }

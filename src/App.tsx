@@ -10,6 +10,7 @@ import { TicketDetail, Tickets } from './pages/TicketPages'
 import { Calendar, Students, TeacherDashboard } from './pages/Teacher'
 import Account from './pages/Account'
 import ClassCode from './pages/ClassCode'
+import Classes from './pages/Classes'
 
 // These guards only tidy the screens. The database rules are what protect the data.
 function Only({ role, children }: { role?: 'student' | 'teacher'; children: ReactNode }) {
@@ -17,7 +18,7 @@ function Only({ role, children }: { role?: 'student' | 'teacher'; children: Reac
   if (profile?.role === 'student' && enrolment?.status !== 'approved') {
     return (
       <Page soft="Almost there," bold="waiting for approval">
-        <p>Your teacher needs to approve your account first.</p>
+        <p>Your teacher needs to approve your account first. You can also join another class in My classes.</p>
         <div className="actions start"><button className="btn" onClick={refresh}>Check again</button><button className="btn soft" onClick={() => supabase.auth.signOut()}>Log out</button></div>
       </Page>
     )
@@ -58,6 +59,7 @@ function Screens() {
         <Route path="/tickets/:id" element={<Only><TicketDetail /></Only>} />
         <Route path="/calendar" element={<Only role="teacher"><Calendar /></Only>} />
         <Route path="/students" element={<Only role="teacher"><Students /></Only>} />
+        <Route path="/classes" element={profile?.role === 'student' ? <Classes /> : <Navigate to="/dashboard" replace />} />
         <Route path="/account" element={<Account key={profile?.id} />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

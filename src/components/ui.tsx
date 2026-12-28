@@ -67,6 +67,7 @@ export function UrgentHelp() {
 }
 
 export function TicketList({ tickets, showStudent, empty = 'No tickets here yet.' }: { tickets: Ticket[]; showStudent?: boolean; empty?: string }) {
+  const many = useAuth().classes.length > 1
   if (!tickets.length) return <Empty>{empty}</Empty>
   return (
     <ul className="list">
@@ -77,7 +78,7 @@ export function TicketList({ tickets, showStudent, empty = 'No tickets here yet.
           <li key={t.id}>
             <Link to={`/tickets/${t.id}`} className="row">
               <span className="grow"><strong>{t.topic}</strong><small>
-                {showStudent && t.student ? `${t.student.full_name}, ` : ''}{categoryLabel[t.category].toLowerCase()}
+                {showStudent && t.student ? `${t.student.full_name}, ` : ''}{many && t.teacher ? `${t.teacher.full_name}, ` : ''}{categoryLabel[t.category].toLowerCase()}
                 {slot ? `, ${slot.state === 'confirmed' ? 'meets' : 'asks for'} ${fmtDateTime(slot.starts_at)}` : ''}
               </small></span>
               <small className={overdue ? 'due' : ''}>{overdue ? 'Reply overdue' : fmtDateTime(t.created_at)}</small>

@@ -7,11 +7,11 @@ import { Banner, Empty } from './ui'
 import MonthGrid, { monthDays, thisMonth } from './MonthGrid'
 
 /** A month calendar, then the open times of the chosen day. Taken times are never listed. */
-export default function SlotPicker({ value, onChange, version = 0 }: { value: string; onChange: (v: string) => void; version?: number }) {
+export default function SlotPicker({ value, onChange, version = 0, teacher }: { value: string; onChange: (v: string) => void; version?: number; teacher?: string }) {
   const [month, setMonth] = useState(thisMonth())
   const [picked, setPicked] = useState('')
   const all = monthDays(month)
-  const { data, error } = useLoad<Slot[]>(() => supabase.rpc('open_slots', { from_day: all[0], to_day: all[all.length - 1] }), [month, version])
+  const { data, error } = useLoad<Slot[]>(() => supabase.rpc('open_slots', { from_day: all[0], to_day: all[all.length - 1], ...(teacher && { for_teacher: teacher }) }), [month, version, teacher])
   const on = (d: string) => (data ?? []).filter((s) => manilaDay(s.starts_at) === d)
   const day = picked.startsWith(month) && on(picked).length ? picked : all.find((d) => on(d).length)
   const times = day ? on(day) : []
