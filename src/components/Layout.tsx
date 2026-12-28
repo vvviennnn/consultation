@@ -21,9 +21,11 @@ const Mark = () => (
   </svg>
 )
 
+/** The landing page is the introduction; once signed in, the logo leads to the dashboard. */
 export function Logo() {
+  const { profile } = useAuth()
   return (
-    <Link to="/" className="logo">
+    <Link to={profile ? '/dashboard' : '/'} className="logo">
       <Mark />
       <span>{SITE}</span>
     </Link>

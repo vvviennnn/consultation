@@ -96,13 +96,13 @@ export function TicketDetail() {
   )
 
   return (
-    <Page soft={t.topic} sub={`${categoryLabel[t.category]}. Sent ${fmtDateTime(t.created_at)}.`} action={<StatusLabel status={t.status} />}
+    <Page soft={t.topic} sub={t.by_teacher ? `Consultation set by ${teacher ? 'you' : 'your teacher'} on ${fmtDateTime(t.created_at)}.` : `${categoryLabel[t.category]}. Sent ${fmtDateTime(t.created_at)}.`} action={<StatusLabel status={t.status} />}
       side={<>
         {teacher && <><h2>Student</h2><div className="person"><Avatar name={student} path={t.student?.avatar_path} /><b>{student}</b></div><StudentDetails id={t.student_id} /></>}
         {!teacher && <>
           <h2>Your consultation</h2>
           {booked ? <div className="consult"><span>{fmtDateTime(booked.starts_at)}</span>
-            <span className="serif">{booked.state === 'confirmed' ? 'Confirmed' : booked.state === 'offered' ? 'New time offered' : 'Waiting for a yes'}</span>
+            <span className="serif">{booked.state === 'confirmed' ? 'Confirmed' : booked.state === 'offered' ? 'Please confirm' : 'Waiting for a yes'}</span>
             <small>{fmtTime(booked.starts_at)} to {fmtTime(booked.ends_at)}</small></div> : <Empty>Nothing booked.</Empty>}
           {join && <>{join}<p className="hint">Opens in a new tab. Your teacher starts the call.</p></>}
           <div className="actions start">
@@ -128,13 +128,15 @@ export function TicketDetail() {
           <div>{booked ? <><small>{booked.state === 'confirmed' ? `${first} meets you` : booked.state === 'offered' ? `Waiting for ${first} to confirm` : `${first} asks to meet`}</small><b>{fmtDateTime(booked.starts_at)}</b></> : <><small>No meeting requested</small><b>Reply, accept or decline</b></>}</div>
           {join}
           {t.status !== 'accepted' && booked?.state !== 'offered' && <button className="btn" disabled={busy} onClick={() => act('accept_ticket')}>Accept</button>}
-          <button className="btn white" onClick={() => setDialog('offer')}>Offer a new time</button>
+          <button className="btn white" onClick={() => setDialog('offer')}>{booked ? 'Offer a new time' : 'Book a time'}</button>
           {booked && <button className="btn white" onClick={() => setDialog('cancel')}>Cancel time</button>}
           <button className="btn white" onClick={() => setDialog('decline')}>Decline</button>
         </div>
       )}
       <div className="thread">
-        {bubble('first', student, t.student?.avatar_path, t.created_at, t.description, !teacher)}
+        {t.by_teacher
+          ? bubble('first', t.teacher?.full_name ?? 'Teacher', t.teacher?.avatar_path, t.created_at, t.description, teacher)
+          : bubble('first', student, t.student?.avatar_path, t.created_at, t.description, !teacher)}
         {messages.data?.map((m) => m.is_private
           ? <div key={m.id} className="private"><Icon name="note" /><div><b>Private note, only you can see this</b><p>{m.body}</p></div></div>
           : bubble(m.id, m.author?.full_name ?? 'Teacher', m.author?.avatar_path, m.created_at, m.body, m.author_id === profile?.id))}

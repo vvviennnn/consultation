@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { googleEnabled, supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
@@ -9,18 +9,42 @@ import Icon from '../components/Icon'
 const siteUrl = () => window.location.origin + window.location.pathname
 const field = (f: HTMLFormElement, name: string) => String(new FormData(f).get(name) ?? '')
 
+/** Fades each marked block up the first time it scrolls into view. */
+function useReveal() {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const page = ref.current
+    if (!page || !('IntersectionObserver' in window)) return
+    page.classList.add('reveals')
+    const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target) }
+    }), { threshold: 0.15 })
+    page.querySelectorAll('[data-reveal]').forEach((el) => seen.observe(el))
+    return () => seen.disconnect()
+  }, [])
+  return ref
+}
+
+const HOW = [
+  ['1', 'Join your class', 'Type the class code from your teacher and wait for the approval.'],
+  ['2', 'Send it in your words', 'Ask a question or raise a concern. Add a photo if it helps.'],
+  ['3', 'Talk it through', 'Pick a free time, then join the video call from the ticket.'],
+]
+
 export function Home() {
   const { profile } = useAuth()
+  const page = useReveal()
+  if (profile) return <Navigate to="/dashboard" replace />
   return (
-    <div className="public home">
+    <div className="public home" ref={page}>
       <PublicHeader />
       <section className="hero">
-        <div>
+        <div className="intro">
           <h1><span className="serif">A quiet place</span><br />to ask your<br />teacher</h1>
           <p>Send a question or a concern about class, then book a time to talk. Only you and your teacher can see it.</p>
           <div className="actions start">
-            <Link className="btn large" to={profile ? '/dashboard' : '/login'}>Send a ticket</Link>
-            {!profile && <Link className="btn soft large" to="/join">Join with a class code</Link>}
+            <Link className="btn large" to="/login">Send a ticket</Link>
+            <Link className="btn soft large" to="/join">Join with a class code</Link>
           </div>
         </div>
         <div className="art" aria-hidden="true">
@@ -36,13 +60,17 @@ export function Home() {
           </div>
         </div>
       </section>
-      <section className="feature">
+      <section className="how">
+        <h2 className="serif" data-reveal>Three steps, that’s it</h2>
+        <ol>{HOW.map(([n, title, text]) => <li key={n} data-reveal><span>{n}</span><h3>{title}</h3><p>{text}</p></li>)}</ol>
+      </section>
+      <section className="feature" data-reveal>
         <div><h2 className="serif">Write it the way<br />you would say it</h2><p>Choose a category, describe what happened and add a photo of your work if it helps.</p></div>
         <div className="art yellow" aria-hidden="true">
           <div className="float"><b>What is it about?</b><div className="slots"><span className="slot chosen">Class-related</span><span className="slot">A concern</span></div><div className="quote">My paper says 17 but the record says 12.</div></div>
         </div>
       </section>
-      <section className="feature flip">
+      <section className="feature flip" data-reveal>
         <div className="art mint" aria-hidden="true">
           <div className="stack">
             <div><span>Sent to your teacher</span><StatusLabel status="pending" /></div>
@@ -52,7 +80,7 @@ export function Home() {
         </div>
         <div><h2 className="serif">Know where<br />it stands</h2><p>Every answer and change stays on the ticket, so you never have to ask twice.</p></div>
       </section>
-      <section className="band">
+      <section className="band" data-reveal>
         <h2 className="serif">Private from<br />the first word</h2>
         <ul>
           <li><Icon name="lock" size={24} />Classmates never see your ticket.</li>

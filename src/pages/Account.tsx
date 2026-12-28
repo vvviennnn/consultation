@@ -25,20 +25,22 @@ export default function Account() {
   const [loaded, setLoaded] = useState(false)
   if (!loaded && (details.data !== null || details.error)) setLoaded(true)
 
-  const changePhoto = async (file: File) => {
-    setSaved('')
-    let blob: Blob
-    try { blob = await square(file) } catch { return setError('That file is not a picture we can read. Try a JPG or PNG.') }
+  // A chosen photo is only previewed until Save changes is pressed.
+  const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null)
+  const choosePhoto = async (file: File) => {
+    setSaved(''); setError('')
+    try {
+      const blob = await square(file)
+      setPhoto({ blob, url: URL.createObjectURL(blob) })
+    } catch { setError('That file is not a picture we can read. Try a JPG or PNG.') }
+  }
+  const uploadPhoto = async (blob: Blob) => {
     const path = `${profile!.id}/${Date.now()}.jpg`
-    const old = profile!.avatar_path
-    if (await run(async () => {
-      const up = await supabase.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg' })
-      if (up.error) return up
-      return supabase.from('profiles').update({ avatar_path: path }).eq('id', profile!.id)
-    })) {
-      if (old) await supabase.storage.from('avatars').remove([old])
-      setSaved('Photo updated.'); await refresh(); bump()
-    }
+    const up = await supabase.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg' })
+    if (up.error) return up
+    const r = await supabase.from('profiles').update({ avatar_path: path }).eq('id', profile!.id)
+    if (!r.error && profile!.avatar_path) await supabase.storage.from('avatars').remove([profile!.avatar_path])
+    return r
   }
   const save = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -46,10 +48,11 @@ export default function Account() {
     const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>
     const { full_name, ...rest } = f
     if (await run(async () => {
+      if (photo) { const up = await uploadPhoto(photo.blob); if (up.error) return up }
       const r = await supabase.from('profiles').update({ full_name: full_name.trim() }).eq('id', profile!.id)
       if (r.error) return r
       return supabase.from('profile_details').upsert({ user_id: profile!.id, ...rest })
-    })) { setSaved('Saved.'); await refresh(); bump() }
+    })) { setSaved('Saved.'); await refresh(); setPhoto(null); bump() }
   }
   const savePassword = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -64,10 +67,13 @@ export default function Account() {
       side={<>
         <h2>Photo</h2>
         <div className="photo">
-          <Avatar large name={profile?.full_name ?? ''} path={profile?.avatar_path} />
+          {photo
+            ? <span className="avatar large"><img src={photo.url} alt="New photo" /></span>
+            : <Avatar large name={profile?.full_name ?? ''} path={profile?.avatar_path} />}
           <label className="btn soft attach">{profile?.avatar_path ? 'Change photo' : 'Upload photo'}
             <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy}
-              onChange={(e) => { const file = e.target.files?.[0]; if (file) changePhoto(file); e.target.value = '' }} /></label>
+              onChange={(e) => { const file = e.target.files?.[0]; if (file) choosePhoto(file); e.target.value = '' }} /></label>
+          {photo && <p className="hint">Press Save changes to keep this photo. <button type="button" className="link" onClick={() => setPhoto(null)}>Undo</button></p>}
         </div>
         <h2>Password</h2>
         <form onSubmit={savePassword}>

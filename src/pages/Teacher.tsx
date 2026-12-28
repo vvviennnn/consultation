@@ -6,6 +6,7 @@ import { useLoad } from '../lib/useLoad'
 import { addDays, fmtDateTime, fmtDay, fmtTime, greeting, manilaDay, today } from '../lib/dates'
 import { STATUSES, label, type Enrolment, type Ticket } from '../lib/types'
 import { Avatar, Banner, Dialog, Empty, Page, TicketList, useAction } from '../components/ui'
+import BookStudent from '../components/BookStudent'
 import MonthGrid, { monthDays, thisMonth } from '../components/MonthGrid'
 import Icon from '../components/Icon'
 import { nextConsultations, useTickets } from './Student'
@@ -80,6 +81,7 @@ export function Calendar() {
   const chosen = (hours.data ?? []).filter((h) => picked.includes(h.day))
   return (
     <Page soft="Your calendar," bold="and when you’re free" sub="Click the dates you are free, then add the time once for all of them."
+      action={<BookStudent />}
       side={<>
         <h2>{picked.length ? `${picked.length} ${picked.length === 1 ? 'date' : 'dates'} selected` : 'Pick your dates'}</h2>
         {picked.length ? <p className="hint">{picked.map(fmtDay).join(' · ')}</p> : <p className="hint">Click one or many dates. Click a day name, such as Mon, to select every Monday of the month.</p>}
@@ -133,6 +135,7 @@ export function Students() {
       <Avatar name={s.profile.full_name} path={s.profile.avatar_path} />
       <span className="grow"><strong>{s.profile.full_name}</strong><small>{s.profile.email}</small></span>
       {s.status === 'approved' && <Link to={`/tickets?q=${encodeURIComponent(s.profile.full_name)}`}>{count(s.student_id)} {count(s.student_id) === 1 ? 'ticket' : 'tickets'}</Link>}
+      {s.status === 'approved' && <BookStudent small label="Book" student={{ id: s.student_id, name: s.profile.full_name }} />}
       {s.status !== 'approved' && <button className="btn small" disabled={busy} onClick={() => set(s.student_id, 'approved')}>Approve</button>}
       {s.status !== 'removed' && <button className="btn soft small" disabled={busy} onClick={() => setRemoving(s)}>{s.status === 'waiting' ? 'Decline' : 'Remove'}</button>}
     </li>

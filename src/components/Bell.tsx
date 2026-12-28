@@ -16,6 +16,7 @@ const TEXT: Record<string, [string, string]> = {
   declined: ['declined your request, with a reason', 'Ticket'], rescheduled: ['offered a new time for', 'Consultation'],
   resolved: ['marked resolved', 'Ticket'], reopened: ['reopened', 'Ticket'], time_requested: ['asked for a time about', 'Consultation'],
   time_confirmed: ['confirmed the time for', 'Consultation'], time_cancelled: ['cancelled the time for', 'Consultation'],
+  consultation_set: ['wants to meet with you about', 'Consultation'],
   ticket_cancelled: ['cancelled a ticket', 'Ticket'],
 }
 const useNotes = () => useLoad<Note[]>(() => supabase.from('notifications')

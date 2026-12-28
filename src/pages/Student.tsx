@@ -9,7 +9,7 @@ import { Banner, Empty, Page, TicketList, UrgentHelp, useAction } from '../compo
 import SlotPicker from '../components/SlotPicker'
 import Icon from '../components/Icon'
 
-export const TICKET_SELECT = '*, student:profiles!tickets_student_id_fkey(full_name,avatar_path), consultations(*)'
+export const TICKET_SELECT = '*, student:profiles!tickets_student_id_fkey(full_name,avatar_path), teacher:profiles!tickets_teacher_id_fkey(full_name,avatar_path), consultations(*)'
 export const useTickets = () => useLoad<Ticket[]>(() => supabase.from('tickets').select(TICKET_SELECT).order('updated_at', { ascending: false }))
 
 export function nextConsultations(tickets: Ticket[]) {
@@ -30,7 +30,7 @@ export function StudentDashboard() {
         {next.map(({ t, c }) => (
           <Link key={c.id} to={`/tickets/${t.id}`} className="consult">
             <span>{fmtDateTime(c.starts_at)}</span><span className="serif">{t.topic}</span>
-            <small>{c.state === 'confirmed' ? `Until ${fmtTime(c.ends_at)}` : c.state === 'offered' ? 'Please confirm this new time' : 'Waiting for your teacher'}</small>
+            <small>{c.state === 'confirmed' ? `Until ${fmtTime(c.ends_at)}` : c.state === 'offered' ? 'Please confirm this time' : 'Waiting for your teacher'}</small>
           </Link>
         ))}
         <UrgentHelp />

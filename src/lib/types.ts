@@ -7,7 +7,7 @@ export type Consultation = { id: string; ticket_id: string; starts_at: string; e
 export type Ticket = {
   id: string; student_id: string; category: Category; topic: string; description: string
   status: Status; reply_due: string; created_at: string; updated_at: string
-  student?: { full_name: string; avatar_path: string | null }; consultations?: Consultation[]
+  student?: { full_name: string; avatar_path: string | null }; teacher?: { full_name: string; avatar_path: string | null }; by_teacher?: boolean; consultations?: Consultation[]
 }
 export type Slot = { starts_at: string; ends_at: string }
 export const STATUSES: Status[] = ['pending', 'accepted', 'rescheduled', 'declined', 'resolved']

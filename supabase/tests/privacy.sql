@@ -136,3 +136,15 @@ set test.uid = '00000000-0000-0000-0000-00000000000b';
 select expect((select count(*) from tickets) = 0 and (select count(*) from messages) = 0, 'and gone for teacher');
 select expect((select count(*) from notifications where type = 'ticket_cancelled' and actor_id = '00000000-0000-0000-0000-000000000003') = 1, 'teacher told who cancelled');
 select expect_fail(format($$select accept_ticket(%L)$$, :'gina'), 'cannot accept a cancelled ticket');
+
+-- teacher books a student
+set test.uid = '00000000-0000-0000-0000-00000000000b';
+select starts_at as free from open_slots(current_date+6, current_date+6) limit 1 \gset
+select teacher_book('00000000-0000-0000-0000-000000000003', 'Project check', '', :'free') as set1 \gset
+select expect((select by_teacher from tickets where id = :'set1'), 'teacher can book own student');
+select expect_fail(format($$select teacher_book('00000000-0000-0000-0000-000000000002','x','',%L)$$, :'free'), 'cannot book another class''s student');
+set test.uid = '00000000-0000-0000-0000-000000000003';
+select expect((select count(*) from notifications where ticket_id = :'set1' and type = 'consultation_set') = 1, 'student notified');
+select expect_fail(format($$select teacher_book('00000000-0000-0000-0000-000000000003','x','',%L)$$, :'free'), 'student cannot use teacher booking');
+select confirm_time(:'set1');
+select expect((select state from consultations where ticket_id = :'set1') = 'confirmed', 'student confirms the teacher time');

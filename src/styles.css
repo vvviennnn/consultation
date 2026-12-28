@@ -230,7 +230,8 @@ button.weekday:hover { color: var(--ink); text-decoration: underline; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
 .avatar.large { width: 112px; height: 112px; border-radius: 56px; font-size: 34px; }
 .photo { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-.photo .attach { position: relative; flex-direction: row; }
+.photo .attach { position: relative; flex-direction: row; align-self: center; margin: 0; }
+.photo .hint { text-align: center; }
 .details { margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
 .details > div { display: flex; justify-content: space-between; gap: 12px; }
 .details dt { color: var(--muted); } .details dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
@@ -258,3 +259,31 @@ button.weekday:hover { color: var(--ink); text-decoration: underline; }
 .more-menu { position: absolute; right: 8px; top: 44px; z-index: 2; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--edge); border-radius: 10px; box-shadow: 0 8px 24px rgba(14, 50, 48, .16); white-space: nowrap; }
 .more-menu button { border: 0; background: none; padding: 10px 14px; text-align: left; font-weight: 600; }
 .more-menu button:hover { background: var(--soft); }
+
+/* landing page: three steps and motion */
+.how { display: flex; flex-direction: column; gap: 28px; margin-top: 72px; text-align: center; }
+.how h2 { font-size: 46px; }
+.how ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; text-align: left; }
+.how li { border: 1px solid var(--line); border-radius: 22px; padding: 28px; background: #fff; }
+.how li > span { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: var(--grad); font-weight: 700; margin-bottom: 16px; }
+.how li p { color: var(--muted); }
+.home .btn { transition: transform .2s, box-shadow .2s, background-color .2s; }
+.home .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(14, 50, 48, .18); }
+.how li { transition: opacity .7s ease, transform .7s ease, box-shadow .2s; }
+.how li:hover { box-shadow: var(--lift); }
+.reveals [data-reveal] { opacity: 0; transform: translateY(40px); }
+.reveals [data-reveal]:not(li) { transition: opacity .7s ease, transform .7s ease; }
+.reveals [data-reveal].in { opacity: 1; transform: none; }
+.reveals .how li:nth-child(2) { transition-delay: .12s; } .reveals .how li:nth-child(3) { transition-delay: .24s; }
+@media (prefers-reduced-motion: no-preference) {
+  .home .hero .intro > * { animation: rise .8s ease both; }
+  .home .hero .intro > p { animation-delay: .12s; } .home .hero .intro > .actions { animation-delay: .24s; }
+  .home .hero .art { background-size: 220% 220%; animation: drift 12s ease-in-out infinite alternate; }
+  .home .hero .one { animation: bob 6s ease-in-out infinite; }
+  .home .hero .two { animation: bob 6s ease-in-out -3s infinite; }
+}
+@media (prefers-reduced-motion: reduce) { .reveals [data-reveal] { opacity: 1; transform: none; transition: none; } }
+@keyframes rise { from { opacity: 0; transform: translateY(28px); } }
+@keyframes drift { from { background-position: 0% 0%; } to { background-position: 100% 100%; } }
+@keyframes bob { 50% { transform: translateY(-14px); } }
+dialog .date { aspect-ratio: auto; height: 38px; } dialog .month { gap: 6px; }
